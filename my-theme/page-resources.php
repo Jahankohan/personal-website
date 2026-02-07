@@ -103,7 +103,101 @@ get_header(); ?>
             <!-- Resources Grid -->
             <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-6" id="resources-grid">
                 
-                <!-- Resource Card Example -->
+                <?php
+                // Query for resource posts
+                $resources_query = new WP_Query(array(
+                    'post_type' => 'resource', // Using custom post type
+                    'posts_per_page' => -1,
+                    'orderby' => 'date',
+                    'order' => 'DESC'
+                ));
+
+                if ($resources_query->have_posts()) :
+                    while ($resources_query->have_posts()) : $resources_query->the_post();
+                        
+                        // Get custom fields
+                        $resource_category = get_post_meta(get_the_ID(), 'resource_category', true) ?: 'whitepaper';
+                        $resource_pages = get_post_meta(get_the_ID(), 'resource_pages', true) ?: '25';
+                        $resource_size = get_post_meta(get_the_ID(), 'resource_size', true) ?: '2.1 MB';
+                        $resource_headlines = get_post_meta(get_the_ID(), 'resource_headlines', true);
+                        
+                        // Category colors
+                        $category_colors = array(
+                            'whitepaper' => 'var(--electric-cyan)',
+                            'survey' => 'var(--warm-ember)',
+                            'market-insights' => 'var(--neural-purple)',
+                            'future-trends' => 'var(--sunset-orange)'
+                        );
+                        $category_color = isset($category_colors[$resource_category]) ? $category_colors[$resource_category] : 'var(--deep-tech-blue)';
+                ?>
+
+                <!-- Resource Card -->
+                <div class="bg-white rounded-lg shadow-sm hover:shadow-md transition-all duration-300 border border-gray-200 resource-card cursor-pointer group" 
+                     data-category="<?php echo esc_attr($resource_category); ?>"
+                     onclick="window.location.href='<?php echo get_permalink(); ?>'">
+                    <div class="p-6">
+                        <div class="flex items-start justify-between mb-4">
+                            <div class="inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full"
+                                 style="background-color: rgba(<?php echo $category_color; ?>, 0.1); color: <?php echo $category_color; ?>;">
+                                <?php echo strtoupper(str_replace('-', ' ', $resource_category)); ?>
+                            </div>
+                            <div class="text-xs text-gray-500"><?php echo get_the_date('F Y'); ?></div>
+                        </div>
+                        
+                        <h3 class="text-xl font-semibold text-gray-900 mb-2 group-hover:text-blue-600 transition-colors">
+                            <?php the_title(); ?>
+                        </h3>
+                        
+                        <p class="text-gray-600 text-sm mb-4">
+                            <?php echo wp_trim_words(get_the_excerpt() ?: get_the_content(), 20); ?>
+                        </p>
+                        
+                        <?php if ($resource_headlines && is_array($resource_headlines)) : ?>
+                        <div class="space-y-2 mb-4">
+                            <?php foreach (array_slice($resource_headlines, 0, 3) as $headline) : ?>
+                            <div class="text-sm text-gray-700">• <?php echo esc_html($headline); ?></div>
+                            <?php endforeach; ?>
+                            <?php if (count($resource_headlines) > 3) : ?>
+                            <div class="text-sm text-gray-500">+ <?php echo count($resource_headlines) - 3; ?> more insights</div>
+                            <?php endif; ?>
+                        </div>
+                        <?php endif; ?>
+                        
+                        <div class="flex justify-between items-center text-xs text-gray-500 mb-4">
+                            <span><?php echo $resource_pages; ?> pages</span>
+                            <span><?php echo $resource_size; ?></span>
+                        </div>
+                        
+                        <div class="flex gap-2">
+                            <button class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md font-medium transition-all border border-gray-300 text-gray-700 hover:bg-gray-50"
+                                    onclick="event.stopPropagation(); window.location.href='<?php echo get_permalink(); ?>'">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                    <circle cx="12" cy="12" r="3"/>
+                                </svg>
+                                View Details
+                            </button>
+                            <button class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md font-medium transition-all text-white"
+                                    style="background-color: var(--deep-tech-blue);"
+                                    onclick="event.stopPropagation(); openDownloadModal('<?php echo get_the_ID(); ?>')">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                    <polyline points="7,10 12,15 17,10"/>
+                                    <line x1="12" y1="15" x2="12" y2="3"/>
+                                </svg>
+                                Download
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <?php 
+                    endwhile;
+                    wp_reset_postdata();
+                else : 
+                ?>
+                
+                <!-- Default/Example Cards if no resources exist -->
                 <div class="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow border border-gray-200 resource-card" data-category="whitepaper">
                     <div class="p-6">
                         <div class="flex items-start justify-between mb-4">
@@ -121,8 +215,6 @@ get_header(); ?>
                             <div class="text-sm text-gray-700">• Understanding AI readiness and organizational assessment</div>
                             <div class="text-sm text-gray-700">• Step-by-step implementation framework</div>
                             <div class="text-sm text-gray-700">• Common pitfalls and how to avoid them</div>
-                            <div class="text-sm text-gray-700">• ROI measurement and success metrics</div>
-                            <div class="text-sm text-gray-700">• Real-world case studies from Fortune 500 companies</div>
                         </div>
                         
                         <div class="flex justify-between items-center text-xs text-gray-500 mb-4">
@@ -132,19 +224,18 @@ get_header(); ?>
                         
                         <button class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md font-medium transition-all"
                                 style="background-color: var(--deep-tech-blue); color: white;"
-                                onclick="openDownloadModal('ai-implementation-guide')">
+                                onclick="alert('Please create resource posts with the required custom fields.')">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                                 <polyline points="7,10 12,15 17,10"/>
                                 <line x1="12" y1="15" x2="12" y2="3"/>
                             </svg>
-                            Download Free
+                            Sample Resource
                         </button>
                     </div>
                 </div>
-
-                <!-- Add more resource cards here -->
-                <!-- You can duplicate the above structure for other resources -->
+                
+                <?php endif; ?>
                 
             </div>
         </div>

@@ -1,257 +1,408 @@
 <?php
 /**
- * Template for displaying single resource posts
- * Template Name: Resource Detail Page
+ * Template for displaying single resource posts as premium lead magnets
+ * 
+ * @package Personal_Website_Design
  */
 
-get_header(); ?>
+// Don't use get_header() - we need full width layout
+?>
+<!DOCTYPE html>
+<html <?php language_attributes(); ?>>
+<head>
+    <meta charset="<?php bloginfo('charset'); ?>">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <?php wp_head(); ?>
+</head>
 
-<?php while (have_posts()) : the_post(); ?>
+<body <?php body_class(); ?>>
+<?php wp_body_open(); ?>
 
-<div class="min-h-screen bg-gray-50">
-    <!-- Hero Section -->
-    <div 
-        class="py-16 relative overflow-hidden"
-        style="background: linear-gradient(135deg, var(--deep-tech-blue), var(--neural-purple));"
-    >
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-            <div style="opacity: 1; transform: none;">
-                <a href="<?php echo esc_url(home_url('/resources')); ?>" 
-                   class="inline-flex items-center text-white hover:bg-white/10 mb-6 px-3 py-2 rounded-md transition-colors">
-                    <svg class="mr-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="m12 19-7-7 7-7"/>
-                        <path d="M19 12H5"/>
-                    </svg>
-                    Back to Resources
-                </a>
-
-                <?php
-                // Get custom fields
-                $resource_category = get_post_meta(get_the_ID(), 'resource_category', true) ?: 'whitepaper';
-                $resource_pages = get_post_meta(get_the_ID(), 'resource_pages', true) ?: '25';
-                $resource_size = get_post_meta(get_the_ID(), 'resource_size', true) ?: '2.1 MB';
-                $resource_headlines = get_post_meta(get_the_ID(), 'resource_headlines', true);
-                $resource_file_url = get_post_meta(get_the_ID(), 'resource_file_url', true);
-
-                // Category icons and colors
-                $category_icons = array(
-                    'whitepaper' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>',
-                    'survey' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>',
-                    'market-insights' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>',
-                    'future-trends' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>'
-                );
-
-                $category_colors = array(
-                    'whitepaper' => 'var(--electric-cyan)',
-                    'survey' => 'var(--warm-ember)',
-                    'market-insights' => 'var(--neural-purple)',
-                    'future-trends' => 'var(--sunset-orange)'
-                );
-
-                $category_icon = isset($category_icons[$resource_category]) ? $category_icons[$resource_category] : $category_icons['whitepaper'];
-                $category_color = isset($category_colors[$resource_category]) ? $category_colors[$resource_category] : 'var(--deep-tech-blue)';
-                ?>
-
-                <div class="flex items-center gap-3 mb-6">
-                    <span class="inline-flex items-center px-2 py-1 rounded-md text-white text-sm font-medium" 
-                          style="background-color: <?php echo $category_color; ?>;">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" class="mr-1">
-                            <?php echo $category_icon; ?>
-                        </svg>
-                        <?php echo ucwords(str_replace('-', ' ', $resource_category)); ?>
+<!-- Navigation -->
+<nav class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 bg-transparent" id="main-navigation">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center h-20">
+            <!-- Logo/Brand -->
+            <div class="cursor-pointer" onclick="window.location.href='<?php echo esc_url(home_url('/')); ?>'">
+                <?php if (has_custom_logo()) : ?>
+                    <?php the_custom_logo(); ?>
+                <?php else : ?>
+                    <span class="tracking-tight nav-logo text-white transition-colors duration-300">
+                        <?php bloginfo('name'); ?>
                     </span>
-                    <span class="text-white/70">•</span>
-                    <span class="text-white/90"><?php echo $resource_pages; ?> pages</span>
-                    <span class="text-white/70">•</span>
-                    <span class="text-white/90"><?php echo get_the_date('F Y'); ?></span>
-                </div>
-
-                <h1 class="text-white mb-4 text-4xl sm:text-5xl lg:text-6xl tracking-tight max-w-4xl">
-                    <?php the_title(); ?>
-                </h1>
-                
-                <div class="text-white/90 text-xl mb-8 max-w-3xl">
-                    <?php echo get_the_excerpt() ?: wp_trim_words(get_the_content(), 30); ?>
-                </div>
-
-                <div class="flex flex-wrap gap-4">
-                    <div class="flex items-center gap-2 text-white/90">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                            <polyline points="14,2 14,8 20,8"/>
-                            <line x1="16" y1="13" x2="8" y2="13"/>
-                            <line x1="16" y1="17" x2="8" y2="17"/>
-                            <polyline points="10,9 9,9 8,9"/>
-                        </svg>
-                        <span><?php echo $resource_size; ?> PDF</span>
-                    </div>
-                    <div class="flex items-center gap-2 text-white/90">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                            <line x1="16" y1="2" x2="16" y2="6"/>
-                            <line x1="8" y1="2" x2="8" y2="6"/>
-                            <line x1="3" y1="10" x2="21" y2="10"/>
-                        </svg>
-                        <span>Updated <?php echo get_the_date('F Y'); ?></span>
-                    </div>
-                    <div class="flex items-center gap-2 text-white/90">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                            <polyline points="7,10 12,15 17,10"/>
-                            <line x1="12" y1="15" x2="12" y2="3"/>
-                        </svg>
-                        <span>Instant Download</span>
-                    </div>
-                </div>
+                <?php endif; ?>
             </div>
+
+            <!-- Desktop Navigation -->
+            <div class="hidden md:flex items-center space-x-8" id="desktop-nav">
+                <?php
+                wp_nav_menu(array(
+                    'theme_location'  => 'primary',
+                    'menu_class'      => 'nav-menu',
+                    'container'       => false,
+                    'fallback_cb'     => 'personal_website_design_fallback_menu',
+                    'walker'          => new Personal_Website_Design_Nav_Walker(),
+                ));
+                ?>
+                <a href="<?php echo esc_url(home_url('/#contact')); ?>" 
+                   class="inline-flex items-center px-6 py-3 rounded-lg text-white transition-all hover:opacity-90"
+                   style="background-color: var(--sunset-orange);"
+                   onmouseover="this.style.backgroundColor='var(--deep-tech-blue)'"
+                   onmouseout="this.style.backgroundColor='var(--sunset-orange)'">
+                    Get in Touch
+                </a>
+            </div>
+
+            <!-- Mobile Menu Button -->
+            <button class="md:hidden mobile-menu-button text-white transition-colors duration-300" 
+                    id="mobile-menu-button"
+                    aria-expanded="false"
+                    aria-controls="mobile-menu">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                </svg>
+            </button>
         </div>
     </div>
 
-    <!-- Main Content -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div class="grid lg:grid-cols-3 gap-8">
-            <!-- Left Column - Content -->
-            <div class="lg:col-span-2 space-y-8" style="opacity: 1; transform: none;">
-                
-                <!-- What's Inside -->
-                <div class="bg-white rounded-xl shadow-lg">
-                    <div class="p-6 border-b border-gray-200">
-                        <h3 class="text-xl font-bold mb-2" style="color: var(--deep-tech-blue);">
-                            What's Inside
-                        </h3>
-                        <p class="text-gray-600">
-                            Key topics and insights covered in this resource
-                        </p>
-                    </div>
-                    <div class="p-6">
-                        <div class="space-y-3">
-                            <?php 
-                            if ($resource_headlines && is_array($resource_headlines)) {
-                                foreach ($resource_headlines as $index => $headline) {
-                                    echo '<div class="flex items-start gap-3" style="opacity: 1; transform: none;">';
-                                    echo '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 flex-shrink-0" style="color: ' . $category_color . ';">';
-                                    echo '<path d="M9 12l2 2 4-4"/>';
-                                    echo '<circle cx="12" cy="12" r="10"/>';
-                                    echo '</svg>';
-                                    echo '<p class="text-gray-700">' . esc_html($headline) . '</p>';
-                                    echo '</div>';
-                                }
-                            } else {
-                                // Default headlines if none set
-                                $default_headlines = array(
-                                    'Comprehensive analysis and insights',
-                                    'Best practices and implementation strategies', 
-                                    'Real-world case studies and examples',
-                                    'Expert recommendations and forecasts',
-                                    'Actionable takeaways for your organization'
-                                );
-                                foreach ($default_headlines as $headline) {
-                                    echo '<div class="flex items-start gap-3">';
-                                    echo '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 flex-shrink-0" style="color: ' . $category_color . ';">';
-                                    echo '<path d="M9 12l2 2 4-4"/>';
-                                    echo '<circle cx="12" cy="12" r="10"/>';
-                                    echo '</svg>';
-                                    echo '<p class="text-gray-700">' . esc_html($headline) . '</p>';
-                                    echo '</div>';
-                                }
-                            }
-                            ?>
-                        </div>
-                    </div>
+    <!-- Mobile Menu -->
+    <div class="md:hidden bg-white/95 backdrop-blur-md mobile-menu hidden" id="mobile-menu">
+        <div class="px-4 pt-2 pb-4 space-y-3">
+            <?php
+            wp_nav_menu(array(
+                'theme_location'  => 'primary',
+                'menu_class'      => 'mobile-nav-menu',
+                'container'       => false,
+                'fallback_cb'     => 'personal_website_design_mobile_fallback_menu',
+                'walker'          => new Personal_Website_Design_Mobile_Nav_Walker(),
+            ));
+            ?>
+            <a href="<?php echo esc_url(home_url('/#contact')); ?>" 
+               class="block w-full text-center py-3 px-4 rounded-lg text-white"
+               style="background-color: var(--sunset-orange);">
+                Get in Touch
+            </a>
+        </div>
+    </div>
+</nav>
+
+<script>
+    // Navigation scroll effect
+    window.addEventListener('scroll', function() {
+        const nav = document.getElementById('main-navigation');
+        const navLogo = document.querySelector('.nav-logo');
+        const mobileMenuButton = document.getElementById('mobile-menu-button');
+        const navLinks = document.querySelectorAll('#desktop-nav a:not(.inline-flex)');
+        
+        if (window.scrollY > 50) {
+            nav.classList.remove('bg-transparent');
+            nav.classList.add('bg-white/90', 'backdrop-blur-md', 'shadow-lg');
+            
+            if (navLogo) {
+                navLogo.classList.remove('text-white');
+                navLogo.classList.add('text-gray-900');
+            }
+            if (mobileMenuButton) {
+                mobileMenuButton.classList.remove('text-white');
+                mobileMenuButton.classList.add('text-gray-900');
+            }
+            navLinks.forEach(link => {
+                link.style.color = 'var(--deep-tech-blue)';
+            });
+        } else {
+            nav.classList.add('bg-transparent');
+            nav.classList.remove('bg-white/90', 'backdrop-blur-md', 'shadow-lg');
+            
+            if (navLogo) {
+                navLogo.classList.remove('text-gray-900');
+                navLogo.classList.add('text-white');
+            }
+            if (mobileMenuButton) {
+                mobileMenuButton.classList.remove('text-gray-900');
+                mobileMenuButton.classList.add('text-white');
+            }
+            navLinks.forEach(link => {
+                link.style.color = 'white';
+            });
+        }
+    });
+
+    // Mobile menu toggle
+    document.addEventListener('DOMContentLoaded', function() {
+        const mobileMenuButton = document.getElementById('mobile-menu-button');
+        const mobileMenu = document.getElementById('mobile-menu');
+        
+        if (mobileMenuButton && mobileMenu) {
+            mobileMenuButton.addEventListener('click', function() {
+                const isExpanded = mobileMenuButton.getAttribute('aria-expanded') === 'true';
+                mobileMenuButton.setAttribute('aria-expanded', !isExpanded);
+                mobileMenu.classList.toggle('hidden');
+            });
+        }
+    });
+</script>
+
+<?php
+
+// Start the WordPress loop
+while (have_posts()) : the_post();
+
+// Get resource data from custom post type
+$resource_pages = get_post_meta(get_the_ID(), 'resource_pages', true) ?: '45';
+$resource_size = get_post_meta(get_the_ID(), 'resource_size', true) ?: '3.2 MB';
+$resource_description = get_post_meta(get_the_ID(), 'resource_description', true) ?: '';
+$resource_headlines = get_post_meta(get_the_ID(), 'resource_headlines', true) ?: [];
+$resource_benefits = get_post_meta(get_the_ID(), 'resource_benefits', true) ?: '';
+$form_title = get_post_meta(get_the_ID(), 'form_title', true) ?: 'Get Instant Access';
+$form_subtitle = get_post_meta(get_the_ID(), 'form_subtitle', true) ?: 'Join 500+ industry leaders who\'ve downloaded this resource';
+$publish_date = get_the_date('F Y');
+
+// Get category from taxonomy
+$terms = wp_get_object_terms(get_the_ID(), 'resource_category');
+$resource_category = !empty($terms) ? $terms[0]->slug : 'whitepaper';
+$category_name = !empty($terms) ? $terms[0]->name : 'Whitepaper';
+
+// Category configuration matching your theme colors
+$category_config = [
+    'whitepapers' => [
+        'color' => 'var(--electric-cyan)',
+        'label' => 'Premium Whitepaper',
+        'icon' => 'M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z'
+    ],
+    'industry-surveys' => [
+        'color' => 'var(--warm-ember)',
+        'label' => 'Industry Survey',
+        'icon' => 'M22,21H2V3H4V19H6V17H10V19H12V16H16V19H18V17H22V21Z'
+    ],
+    'market-intelligence' => [
+        'color' => 'var(--neural-purple)',
+        'label' => 'Market Intelligence',
+        'icon' => 'M16,6L18.29,8.29L13.41,13.17L9.41,9.17L2,16.59L3.41,18L9.41,12L13.41,16L19.71,9.71L22,12V6H16Z'
+    ],
+    'future-insights' => [
+        'color' => 'var(--sunset-orange)',
+        'label' => 'Future Insights',
+        'icon' => 'M11,4H13V16L18.5,10.5L19.92,11.92L12,19.84L4.08,11.92L5.5,10.5L11,16V4Z'
+    ],
+    'case-studies' => [
+        'color' => 'var(--electric-cyan)',
+        'label' => 'Case Study',
+        'icon' => 'M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z'
+    ],
+    'implementation-guides' => [
+        'color' => 'var(--neural-purple)',
+        'label' => 'Implementation Guide',
+        'icon' => 'M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z'
+    ]
+];
+
+$category_data = $category_config[$resource_category] ?? $category_config['whitepapers'];
+
+// Get headlines array - it's already an array from the meta field
+$headlines_array = is_array($resource_headlines) ? array_filter($resource_headlines) : [];
+
+// Get target audience array
+$resource_target_audience = get_post_meta(get_the_ID(), 'resource_target_audience', true);
+$target_audience_array = is_array($resource_target_audience) ? array_filter($resource_target_audience) : [];
+?>
+
+<main id="primary" class="site-main">
+    <!-- Hero Section -->
+    <section class="py-16 relative overflow-hidden" style="background: linear-gradient(135deg, var(--deep-tech-blue), var(--neural-purple));">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            
+            <!-- Back Navigation -->
+            <button class="inline-flex items-center text-white hover:bg-white/10 mb-6 px-4 py-2 rounded-md transition-all" onclick="window.location.href='<?php echo get_post_type_archive_link('resource'); ?>'">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l-7-7 7-7"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 12H5"></path>
+                </svg>
+                Back to Resources
+            </button>
+
+            <!-- Metadata Badges Row -->
+            <div class="flex items-center gap-3 mb-6">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium text-white" style="background: <?php echo $category_data['color']; ?>;">
+                    <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 2v4a2 2 0 0 0 2 2h4"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9H8"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 13H8"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 17H8"></path>
+                    </svg>
+                    <?php echo esc_html($category_name); ?>
+                </span>
+                <span class="text-white/70">•</span>
+                <span class="text-white/90"><?php echo esc_html($resource_pages); ?> pages</span>
+                <span class="text-white/70">•</span>
+                <span class="text-white/90"><?php echo esc_html($publish_date); ?></span>
+            </div>
+
+            <!-- Title -->
+            <h1 class="text-white mb-4 text-4xl sm:text-5xl lg:text-6xl tracking-tight max-w-4xl">
+                <?php the_title(); ?>
+            </h1>
+            
+            <!-- Description -->
+            <?php 
+            $description = $resource_description ?: get_the_excerpt();
+            if (empty($description)) {
+                $description = wp_trim_words(get_the_content(), 30, '...');
+            }
+            if (!empty($description)) : ?>
+            <p class="text-white/90 text-xl mb-8 max-w-3xl">
+                <?php echo esc_html($description); ?>
+            </p>
+            <?php endif; ?>
+
+            <!-- Info Icons Row -->
+            <div class="flex flex-wrap gap-4">
+                <div class="flex items-center gap-2 text-white/90">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 2v4a2 2 0 0 0 2 2h4"></path>
+                    </svg>
+                    <span><?php echo esc_html($resource_size); ?> PDF</span>
                 </div>
-
-                <!-- Key Statistics -->
-                <div class="bg-white rounded-xl shadow-lg">
-                    <div class="p-6 border-b border-gray-200">
-                        <h3 class="text-xl font-bold mb-2" style="color: var(--deep-tech-blue);">
-                            Key Statistics & Insights
-                        </h3>
-                        <p class="text-gray-600">
-                            Data-driven insights from our research
-                        </p>
-                    </div>
-                    <div class="p-6 space-y-8">
-                        <!-- Stat Cards -->
-                        <div class="grid sm:grid-cols-3 gap-4">
-                            <div class="p-4 rounded-lg text-center" style="background-color: var(--electric-cyan); opacity: 0.1;">
-                                <div class="text-3xl mb-2 font-bold" style="color: var(--electric-cyan);">
-                                    78%
-                                </div>
-                                <div class="text-sm text-gray-600">Adoption Rate</div>
-                            </div>
-                            <div class="p-4 rounded-lg text-center" style="background-color: var(--neural-purple); opacity: 0.1;">
-                                <div class="text-3xl mb-2 font-bold" style="color: var(--neural-purple);">
-                                    $2.4M
-                                </div>
-                                <div class="text-sm text-gray-600">Avg. ROI</div>
-                            </div>
-                            <div class="p-4 rounded-lg text-center" style="background-color: var(--warm-ember); opacity: 0.1;">
-                                <div class="text-3xl mb-2 font-bold" style="color: var(--warm-ember);">
-                                    500+
-                                </div>
-                                <div class="text-sm text-gray-600">Organizations</div>
-                            </div>
-                        </div>
-
-                        <!-- Content Preview -->
-                        <div>
-                            <h4 class="text-lg font-semibold mb-4" style="color: var(--deep-tech-blue);">
-                                Resource Preview
-                            </h4>
-                            <div class="prose max-w-none">
-                                <?php the_content(); ?>
-                            </div>
-                        </div>
-                    </div>
+                <div class="flex items-center gap-2 text-white/90">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 2v4"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 2v4"></path>
+                        <rect width="18" height="18" x="3" y="4" rx="2"></rect>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18"></path>
+                    </svg>
+                    <span>Updated <?php echo esc_html($publish_date); ?></span>
+                </div>
+                <div class="flex items-center gap-2 text-white/90">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15V3"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m7 10 5 5 5-5"></path>
+                    </svg>
+                    <span>Instant Download</span>
                 </div>
             </div>
 
-            <!-- Right Column - Download Form -->
-            <div class="lg:col-span-1" style="opacity: 1; transform: none;">
-                <div class="sticky top-24">
-                    <div class="bg-white rounded-xl shadow-xl">
-                        <div class="p-6 border-b border-gray-200">
-                            <h3 class="text-xl font-bold mb-2" style="color: var(--deep-tech-blue);">
-                                Download This Resource
-                            </h3>
-                            <p class="text-gray-600">
-                                Fill in your details to get instant access
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <div class="min-h-screen bg-gray-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid lg:grid-cols-3 gap-8">
+                <!-- Left Column - Content -->
+                <div class="lg:col-span-2 space-y-8">
+                    <!-- What's Inside -->
+                    <?php if (!empty($headlines_array)) : ?>
+                    <div class="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
+                        <h2 class="text-2xl font-bold mb-2" style="color: var(--deep-tech-blue);">What's Inside</h2>
+                        <p class="text-gray-600 mb-6">Key topics and insights covered in this resource</p>
+
+                        <div class="space-y-3">
+                            <?php foreach ($headlines_array as $headline) : ?>
+                            <div class="flex items-start gap-3">
+                                <svg class="w-5 h-5 mt-0.5 flex-shrink-0" style="color: <?php echo $category_data['color']; ?>;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <p class="text-gray-700"><?php echo esc_html($headline); ?></p>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
+                    <!-- Key Statistics & Insights -->
+                    <?php 
+                    /**
+                     * CHARTS: Use Graphina (Elementor) or Chart Block (Gutenberg)
+                     * 
+                     * OPTION 1 - Graphina (Recommended, 20+ FREE chart types):
+                     * 1. Install "Elementor" plugin (free)
+                     * 2. Install "Graphina – Charts and Graphs For Elementor" plugin (free)
+                     * 3. Create charts using Elementor editor
+                     * 4. Save as Elementor template or use directly in page
+                     * 5. Use do_shortcode() or Elementor template shortcode below
+                     * 
+                     * Chart types available FREE: Line, Bar, Pie, Donut, Area, Column, Radial, 
+                     * Radar, Bubble, Polar, Heatmap, Timeline, Counter, and MORE!
+                     * 
+                     * OPTION 2 - Chart Block (Gutenberg native):
+                     * 1. Install "Chart Block" plugin
+                     * 2. Add Chart Block in Gutenberg editor
+                     * 3. Chart types: Line, Bar, Pie, Doughnut, Radar, Polar
+                     * 
+                     * Example usage:
+                     * <?php echo do_shortcode('[elementor-template id="123"]'); ?>
+                     * 
+                     * Uncomment the section below and add your Elementor template or chart:
+                     */
+                    ?>
+                    <?php /* 
+                    <div data-slot="card" class="bg-card text-card-foreground flex flex-col gap-6 rounded-xl border">
+                        <div data-slot="card-header" class="@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-1.5 px-6 pt-6">
+                            <h4 data-slot="card-title" class="leading-none" style="color: var(--deep-tech-blue);">
+                                Key Statistics &amp; Insights
+                            </h4>
+                            <p data-slot="card-description" class="text-muted-foreground">
+                                Data-driven insights from our research
                             </p>
                         </div>
-                        <div class="p-6">
-                            <form id="resource-download-form" class="space-y-4">
+
+                        <div data-slot="card-content" class="px-6 [&:last-child]:pb-6 space-y-8">
+                            <!-- Add your Elementor template or Chart Block here -->
+                            <!-- Graphina Example: <?php echo do_shortcode('[elementor-template id="123"]'); ?> -->
+                        </div>
+                    </div>
+                    */ ?>
+
+                    <!-- Who Should Read This -->
+                    <?php if (!empty($target_audience_array)) : ?>
+                    <div class="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
+                        <h2 class="text-2xl font-bold mb-6" style="color: var(--deep-tech-blue);">Who Should Read This</h2>
+                        <div class="grid sm:grid-cols-2 gap-4">
+                            <?php foreach ($target_audience_array as $role) : ?>
+                            <div class="flex items-center gap-2 text-gray-700">
+                                <svg class="w-4 h-4" style="color: <?php echo $category_data['color']; ?>;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"></path>
+                                </svg>
+                                <span><?php echo esc_html($role); ?></span>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
+                </div>
+
+                <!-- Right Column - Download Form -->
+                <div class="lg:col-span-1">
+                    <div class="sticky top-24">
+                        <!-- Download Form Card -->
+                        <div class="bg-white rounded-xl border shadow-xl">
+                            <div class="px-6 pt-6">
+                                <h4 class="leading-none mb-1.5" style="color: var(--deep-tech-blue);">Download This Resource</h4>
+                                <p class="text-sm text-gray-600">Fill in your details to get instant access</p>
+                            </div>
+                            <div class="px-6 pb-6">
+                                <form id="premium-lead-form" class="space-y-4">
                                 <div>
-                                    <label for="name" class="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
-                                    <input
-                                        id="name"
-                                        name="name"
-                                        type="text"
-                                        placeholder="John Doe"
-                                        required
-                                        class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                    />
+                                    <label for="name" class="block text-sm font-medium mb-1.5">Full Name *</label>
+                                    <input type="text" id="name" name="name" required 
+                                           class="w-full px-3 py-2 h-9 bg-white border border-gray-300 rounded-md text-sm transition-all outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/50" 
+                                           placeholder="John Doe">
                                 </div>
 
                                 <div>
-                                    <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email Address *</label>
-                                    <input
-                                        id="email"
-                                        name="email"
-                                        type="email"
-                                        placeholder="john@company.com"
-                                        required
-                                        class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                    />
+                                    <label for="email" class="block text-sm font-medium mb-1.5">Email Address *</label>
+                                    <input type="email" id="email" name="email" required 
+                                           class="w-full px-3 py-2 h-9 bg-white border border-gray-300 rounded-md text-sm transition-all outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/50" 
+                                           placeholder="john@company.com">
                                 </div>
 
                                 <div>
-                                    <label for="role" class="block text-sm font-medium text-gray-700 mb-1">Your Role *</label>
-                                    <select 
-                                        id="role"
-                                        name="role"
-                                        required
-                                        class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                    >
+                                    <label for="role" class="block text-sm font-medium mb-1.5">Your Role *</label>
+                                    <select id="role" name="role" required 
+                                            class="w-full px-3 py-2 h-9 bg-white border border-gray-300 rounded-md text-sm transition-all outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/50">
                                         <option value="">Select your role</option>
                                         <option value="cto">CTO / Technology Leader</option>
                                         <option value="ceo">CEO / Founder</option>
@@ -264,76 +415,72 @@ get_header(); ?>
                                 </div>
 
                                 <div>
-                                    <label for="organization" class="block text-sm font-medium text-gray-700 mb-1">Organization *</label>
-                                    <input
-                                        id="organization"
-                                        name="organization"
-                                        type="text"
-                                        placeholder="Company name"
-                                        required
-                                        class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                    />
+                                    <label for="organization" class="block text-sm font-medium mb-1.5">Organization *</label>
+                                    <input type="text" id="organization" name="organization" required 
+                                           class="w-full px-3 py-2 h-9 bg-white border border-gray-300 rounded-md text-sm transition-all outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/50" 
+                                           placeholder="Company name">
                                 </div>
 
-                                <hr class="my-4">
+                                <div class="h-px bg-gray-200 my-4"></div>
 
-                                <input type="hidden" name="resource_id" value="<?php echo get_the_ID(); ?>">
-                                <input type="hidden" name="resource_file" value="<?php echo esc_attr($resource_file_url); ?>">
-
-                                <button
-                                    type="submit"
-                                    class="w-full flex items-center justify-center gap-2 text-white px-6 py-3 rounded-md font-medium transition-all hover:opacity-90 disabled:opacity-50"
-                                    style="background-color: var(--sunset-orange);"
-                                >
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                                        <polyline points="7,10 12,15 17,10"/>
-                                        <line x1="12" y1="15" x2="12" y2="3"/>
+                                <button type="submit" 
+                                        class="w-full h-10 text-white font-medium rounded-md text-sm transition-all inline-flex items-center justify-center gap-2" 
+                                        style="background: var(--sunset-orange);"
+                                        onmouseover="this.style.background='var(--deep-tech-blue)'"
+                                        onmouseout="this.style.background='var(--sunset-orange)'">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15V3"></path>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m7 10 5 5 5-5"></path>
                                     </svg>
                                     Download Now
                                 </button>
 
-                                <p class="text-xs text-gray-500 text-center">
-                                    By downloading, you agree to receive occasional emails about our resources and services. 
-                                    You can unsubscribe anytime.
-                                </p>
-                            </form>
+                                    <p class="text-xs text-gray-500 text-center">
+                                        By downloading, you agree to receive occasional emails about our resources and services. You can unsubscribe anytime.
+                                    </p>
+                                </form>
+                            </div>
                         </div>
-                    </div>
 
-                    <!-- Quick Info -->
-                    <div class="bg-white rounded-xl shadow-lg mt-4">
-                        <div class="p-6">
-                            <div class="space-y-3 text-sm">
-                                <div class="flex items-center gap-2 text-gray-700">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: <?php echo $category_color; ?>;">
-                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                                        <polyline points="14,2 14,8 20,8"/>
-                                    </svg>
-                                    <span><?php echo $resource_pages; ?> pages of insights</span>
-                                </div>
-                                <div class="flex items-center gap-2 text-gray-700">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: <?php echo $category_color; ?>;">
-                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                                        <polyline points="7,10 12,15 17,10"/>
-                                        <line x1="12" y1="15" x2="12" y2="3"/>
-                                    </svg>
-                                    <span>Instant PDF download</span>
-                                </div>
-                                <div class="flex items-center gap-2 text-gray-700">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: <?php echo $category_color; ?>;">
-                                        <path d="M9 12l2 2 4-4"/>
-                                        <circle cx="12" cy="12" r="10"/>
-                                    </svg>
-                                    <span>100% free, no payment required</span>
-                                </div>
-                                <div class="flex items-center gap-2 text-gray-700">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: <?php echo $category_color; ?>;">
-                                        <path d="M3 21h18"/>
-                                        <path d="M5 21V7l8-4v18"/>
-                                        <path d="M19 21V11l-6-4"/>
-                                    </svg>
-                                    <span>Trusted by 500+ organizations</span>
+                        <!-- Quick Info Card -->
+                        <div class="bg-white rounded-xl border mt-4">
+                            <div class="px-6 pt-6 pb-6">
+                                <div class="space-y-3 text-sm">
+                                    <div class="flex items-center gap-2 text-gray-700">
+                                        <svg class="w-4 h-4" style="color: <?php echo $category_data['color']; ?>;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 2v4a2 2 0 0 0 2 2h4"></path>
+                                        </svg>
+                                        <span><?php echo esc_html($resource_pages); ?> pages of insights</span>
+                                    </div>
+                                    <div class="flex items-center gap-2 text-gray-700">
+                                        <svg class="w-4 h-4" style="color: <?php echo $category_data['color']; ?>;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15V3"></path>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m7 10 5 5 5-5"></path>
+                                        </svg>
+                                        <span>Instant PDF download</span>
+                                    </div>
+                                    <div class="flex items-center gap-2 text-gray-700">
+                                        <svg class="w-4 h-4" style="color: <?php echo $category_data['color']; ?>;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <circle cx="12" cy="12" r="10"></circle>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m9 12 2 2 4-4"></path>
+                                        </svg>
+                                        <span>100% free, no payment required</span>
+                                    </div>
+                                    <div class="flex items-center gap-2 text-gray-700">
+                                        <svg class="w-4 h-4" style="color: <?php echo $category_data['color']; ?>;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"></path>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"></path>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"></path>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6h4"></path>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 10h4"></path>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14h4"></path>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 18h4"></path>
+                                        </svg>
+                                        <span>Trusted by 500+ organizations</span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -342,61 +489,48 @@ get_header(); ?>
             </div>
         </div>
     </div>
-</div>
+</main>
 
 <script>
-document.getElementById('resource-download-form').addEventListener('submit', function(e) {
+// Form submission handling
+document.getElementById('premium-lead-form').addEventListener('submit', function(e) {
     e.preventDefault();
     
-    const formData = new FormData(this);
-    const submitButton = this.querySelector('button[type="submit"]');
+    // Get form data
+    const formData = {
+        name: document.getElementById('name').value,
+        email: document.getElementById('email').value,
+        role: document.getElementById('role').value,
+        company: document.getElementById('company').value,
+        resource: '<?php echo esc_js(get_the_title()); ?>',
+        resource_id: <?php echo get_the_ID(); ?>
+    };
     
-    // Validate required fields
-    const requiredFields = ['name', 'email', 'role', 'organization'];
-    let isValid = true;
+    // Show success message (you can integrate with your email marketing service here)
+    alert('Thank you! Your download will begin shortly.');
+    console.log('Form submitted:', formData);
     
-    requiredFields.forEach(field => {
-        const input = this.querySelector(`[name="${field}"]`);
-        if (!input.value.trim()) {
-            isValid = false;
-            input.style.borderColor = '#ef4444';
-        } else {
-            input.style.borderColor = '#d1d5db';
-        }
+    // Here you would typically:
+    // 1. Send data to your email marketing service (Mailchimp, ConvertKit, etc.)
+    // 2. Trigger the PDF download
+    // 3. Redirect to thank you page
+});
+
+// Form field animations
+document.querySelectorAll('input, select').forEach(field => {
+    field.addEventListener('focus', function() {
+        this.style.transform = 'scale(1.02)';
+        this.style.transition = 'transform 0.2s ease';
     });
     
-    if (!isValid) {
-        alert('Please fill in all required fields');
-        return;
-    }
-    
-    // Disable button and show loading
-    submitButton.disabled = true;
-    submitButton.innerHTML = 'Processing...';
-    
-    // Simulate download process
-    setTimeout(() => {
-        alert('Thank you! Your download will start shortly.');
-        
-        // Trigger download if file URL is available
-        const fileUrl = formData.get('resource_file');
-        if (fileUrl) {
-            const link = document.createElement('a');
-            link.href = fileUrl;
-            link.download = '';
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-        }
-        
-        // Reset form
-        this.reset();
-        submitButton.disabled = false;
-        submitButton.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download Now';
-    }, 1500);
+    field.addEventListener('blur', function() {
+        this.style.transform = 'scale(1)';
+    });
 });
 </script>
 
-<?php endwhile; ?>
+<?php endwhile; // End of the loop ?>
 
-<?php get_footer(); ?>
+<?php wp_footer(); ?>
+</body>
+</html>

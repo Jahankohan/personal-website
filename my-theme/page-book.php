@@ -44,19 +44,22 @@ get_header();
                             Discover how to harness AI and blockchain to amplify human potential—without losing sight of what makes us human.
                         </p>
 
-                        <div class="flex flex-col sm:flex-row gap-4 mb-8">
-                            <a href="#download-cta" class="inline-flex items-center px-8 py-4 rounded-lg text-white text-lg font-semibold transition-all hover:opacity-90" style="background-color: var(--sunset-orange);">
-                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        <div class="flex flex-col sm:flex-row gap-4 mb-8" style="opacity: 1; transform: none;">
+                            <button data-slot="button" class="inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive bg-primary hover:bg-primary/90 rounded-md has-[>svg]:px-4 text-white text-lg h-14 px-8" style="background-color: var(--sunset-orange);" onclick="document.getElementById('download-cta').scrollIntoView({behavior: 'smooth'});">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download mr-2" aria-hidden="true">
+                                    <path d="M12 15V3"></path>
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <path d="m7 10 5 5 5-5"></path>
                                 </svg>
                                 Download Free Sample Chapter
-                            </a>
-                            <a href="#about-book" class="inline-flex items-center px-8 py-4 rounded-lg border border-white/30 text-white text-lg font-semibold transition-all hover:bg-white/10">
+                            </button>
+                            <button data-slot="button" class="inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive border bg-background hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 rounded-md has-[>svg]:px-4 text-white border-white/30 hover:bg-white/10 text-lg h-14 px-8" onclick="document.getElementById('about-book').scrollIntoView({behavior: 'smooth'});">
                                 Learn More
-                                <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right ml-2" aria-hidden="true">
+                                    <path d="M5 12h14"></path>
+                                    <path d="m12 5 7 7-7 7"></path>
                                 </svg>
-                            </a>
+                            </button>
                         </div>
 
                         <div class="flex items-center gap-6 text-white/80">

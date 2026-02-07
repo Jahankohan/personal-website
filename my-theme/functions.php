@@ -55,6 +55,287 @@ function personal_website_design_setup() {
 add_action('after_setup_theme', 'personal_website_design_setup');
 
 /**
+ * Register Custom Post Type for Resources (Lead Magnets)
+ */
+function register_resource_post_type() {
+    $labels = array(
+        'name'                  => _x('Resources', 'Post type general name', 'personal-website-design'),
+        'singular_name'         => _x('Resource', 'Post type singular name', 'personal-website-design'),
+        'menu_name'             => _x('Lead Magnets', 'Admin Menu text', 'personal-website-design'),
+        'name_admin_bar'        => _x('Resource', 'Add New on Toolbar', 'personal-website-design'),
+        'add_new'               => __('Add New Resource', 'personal-website-design'),
+        'add_new_item'          => __('Add New Resource', 'personal-website-design'),
+        'new_item'              => __('New Resource', 'personal-website-design'),
+        'edit_item'             => __('Edit Resource', 'personal-website-design'),
+        'view_item'             => __('View Resource', 'personal-website-design'),
+        'all_items'             => __('All Resources', 'personal-website-design'),
+        'search_items'          => __('Search Resources', 'personal-website-design'),
+        'parent_item_colon'     => __('Parent Resources:', 'personal-website-design'),
+        'not_found'             => __('No resources found.', 'personal-website-design'),
+        'not_found_in_trash'    => __('No resources found in Trash.', 'personal-website-design'),
+        'featured_image'        => _x('Resource Featured Image', 'Overrides the "Featured Image" phrase', 'personal-website-design'),
+        'set_featured_image'    => _x('Set featured image', 'Overrides the "Set featured image" phrase', 'personal-website-design'),
+        'remove_featured_image' => _x('Remove featured image', 'Overrides the "Remove featured image" phrase', 'personal-website-design'),
+        'use_featured_image'    => _x('Use as featured image', 'Overrides the "Use as featured image" phrase', 'personal-website-design'),
+        'archives'              => _x('Resource archives', 'The post type archive label', 'personal-website-design'),
+        'insert_into_item'      => _x('Insert into resource', 'Overrides the "Insert into post" phrase', 'personal-website-design'),
+        'uploaded_to_this_item' => _x('Uploaded to this resource', 'Overrides the "Uploaded to this post" phrase', 'personal-website-design'),
+        'filter_items_list'     => _x('Filter resources list', 'Screen reader text for the filter links', 'personal-website-design'),
+        'items_list_navigation' => _x('Resources list navigation', 'Screen reader text for the pagination', 'personal-website-design'),
+        'items_list'            => _x('Resources list', 'Screen reader text for the items list', 'personal-website-design'),
+    );
+
+    $args = array(
+        'labels'             => $labels,
+        'public'             => true,
+        'publicly_queryable' => true,
+        'show_ui'            => true,
+        'show_in_menu'       => true,
+        'query_var'          => true,
+        'rewrite'            => array(
+            'slug' => 'resource',
+            'with_front' => false,
+        ),
+        'capability_type'    => 'post',
+        'has_archive'        => true,
+        'hierarchical'       => false,
+        'menu_position'      => 5,
+        'menu_icon'          => 'dashicons-download',
+        'supports'           => array('title', 'editor', 'excerpt', 'thumbnail'),
+        'show_in_rest'       => true,
+        'rest_base'          => 'resources',
+        'rest_controller_class' => 'WP_REST_Posts_Controller',
+    );
+
+    register_post_type('resource', $args);
+}
+add_action('init', 'register_resource_post_type');
+
+/**
+ * Register Resource Categories Taxonomy
+ */
+function register_resource_taxonomy() {
+    $labels = array(
+        'name'                       => _x('Resource Categories', 'Taxonomy General Name', 'personal-website-design'),
+        'singular_name'              => _x('Resource Category', 'Taxonomy Singular Name', 'personal-website-design'),
+        'menu_name'                  => __('Resource Categories', 'personal-website-design'),
+        'all_items'                  => __('All Categories', 'personal-website-design'),
+        'parent_item'                => __('Parent Category', 'personal-website-design'),
+        'parent_item_colon'          => __('Parent Category:', 'personal-website-design'),
+        'new_item_name'              => __('New Category Name', 'personal-website-design'),
+        'add_new_item'               => __('Add New Category', 'personal-website-design'),
+        'edit_item'                  => __('Edit Category', 'personal-website-design'),
+        'update_item'                => __('Update Category', 'personal-website-design'),
+        'view_item'                  => __('View Category', 'personal-website-design'),
+        'separate_items_with_commas' => __('Separate categories with commas', 'personal-website-design'),
+        'add_or_remove_items'        => __('Add or remove categories', 'personal-website-design'),
+        'choose_from_most_used'      => __('Choose from the most used', 'personal-website-design'),
+        'popular_items'              => __('Popular Categories', 'personal-website-design'),
+        'search_items'               => __('Search Categories', 'personal-website-design'),
+        'not_found'                  => __('Not Found', 'personal-website-design'),
+        'no_terms'                   => __('No categories', 'personal-website-design'),
+        'items_list'                 => __('Categories list', 'personal-website-design'),
+        'items_list_navigation'      => __('Categories list navigation', 'personal-website-design'),
+    );
+
+    $args = array(
+        'labels'                     => $labels,
+        'hierarchical'               => true,
+        'public'                     => true,
+        'show_ui'                    => true,
+        'show_admin_column'          => true,
+        'show_in_nav_menus'          => true,
+        'show_tagcloud'              => false,
+        'show_in_rest'               => true,
+        'rewrite'                    => array('slug' => 'resource-category'),
+    );
+
+    register_taxonomy('resource_category', array('resource'), $args);
+}
+add_action('init', 'register_resource_taxonomy');
+
+/**
+ * Flush rewrite rules when theme is activated
+ */
+function personal_website_design_flush_rewrites() {
+    register_resource_post_type();
+    register_resource_taxonomy();
+    flush_rewrite_rules();
+}
+add_action('after_switch_theme', 'personal_website_design_flush_rewrites');
+
+/**
+ * Force single-resource.php template for resource post type
+ */
+function force_single_resource_template($template) {
+    if (is_singular('resource')) {
+        $new_template = locate_template(array('single-resource.php'));
+        if (!empty($new_template)) {
+            return $new_template;
+        }
+    }
+    return $template;
+}
+add_filter('single_template', 'force_single_resource_template');
+
+/**
+ * Add admin notice to flush rewrite rules
+ */
+function resource_admin_notice() {
+    if (isset($_GET['flush_rewrites'])) {
+        flush_rewrite_rules();
+        echo '<div class="notice notice-success is-dismissible"><p>Rewrite rules flushed successfully!</p></div>';
+    }
+    
+    // Check if we need to flush rewrites
+    if (!get_option('resource_rewrites_flushed')) {
+        echo '<div class="notice notice-warning is-dismissible">';
+        echo '<p>Custom post type updated. <a href="' . admin_url('edit.php?post_type=resource&flush_rewrites=1') . '">Click here to update permalinks</a></p>';
+        echo '</div>';
+    }
+}
+add_action('admin_notices', 'resource_admin_notice');
+
+/**
+ * Mark rewrites as flushed
+ */
+function mark_rewrites_flushed() {
+    if (isset($_GET['flush_rewrites'])) {
+        update_option('resource_rewrites_flushed', true);
+    }
+}
+add_action('admin_init', 'mark_rewrites_flushed');
+
+/**
+ * Add default resource categories
+ */
+function add_default_resource_categories() {
+    $categories = array(
+        'whitepaper' => array(
+            'name' => 'Whitepapers',
+            'description' => 'In-depth technical and strategic whitepapers'
+        ),
+        'survey' => array(
+            'name' => 'Industry Surveys',
+            'description' => 'Market research and industry survey results'
+        ),
+        'market-insights' => array(
+            'name' => 'Market Intelligence',
+            'description' => 'Market analysis and business intelligence reports'
+        ),
+        'future-trends' => array(
+            'name' => 'Future Insights',
+            'description' => 'Trend analysis and future predictions'
+        ),
+        'case-study' => array(
+            'name' => 'Case Studies',
+            'description' => 'Real-world implementation case studies'
+        ),
+        'guide' => array(
+            'name' => 'Implementation Guides',
+            'description' => 'Step-by-step implementation guides'
+        )
+    );
+
+    foreach ($categories as $slug => $category) {
+        if (!term_exists($category['name'], 'resource_category')) {
+            wp_insert_term(
+                $category['name'],
+                'resource_category',
+                array(
+                    'description' => $category['description'],
+                    'slug' => $slug
+                )
+            );
+        }
+    }
+}
+add_action('init', 'add_default_resource_categories');
+
+/**
+ * Customize Resource admin columns
+ */
+function custom_resource_columns($columns) {
+    $columns = array(
+        'cb' => $columns['cb'],
+        'title' => __('Resource Title', 'personal-website-design'),
+        'resource_category' => __('Category', 'personal-website-design'),
+        'resource_type' => __('Type', 'personal-website-design'),
+        'resource_pages' => __('Pages', 'personal-website-design'),
+        'resource_size' => __('File Size', 'personal-website-design'),
+        'downloads' => __('Downloads', 'personal-website-design'),
+        'date' => __('Date', 'personal-website-design')
+    );
+    return $columns;
+}
+add_filter('manage_resource_posts_columns', 'custom_resource_columns');
+
+/**
+ * Populate custom resource columns
+ */
+function custom_resource_column_content($column, $post_id) {
+    switch ($column) {
+        case 'resource_category':
+            $terms = get_the_terms($post_id, 'resource_category');
+            if ($terms && !is_wp_error($terms)) {
+                $term_names = array();
+                foreach ($terms as $term) {
+                    $term_names[] = $term->name;
+                }
+                echo implode(', ', $term_names);
+            } else {
+                echo '—';
+            }
+            break;
+            
+        case 'resource_type':
+            $type = get_post_meta($post_id, 'resource_category', true);
+            echo $type ? ucfirst(str_replace('-', ' ', $type)) : '—';
+            break;
+            
+        case 'resource_pages':
+            $pages = get_post_meta($post_id, 'resource_pages', true);
+            echo $pages ? $pages . ' pages' : '—';
+            break;
+            
+        case 'resource_size':
+            $size = get_post_meta($post_id, 'resource_size', true);
+            echo $size ? $size : '—';
+            break;
+            
+        case 'downloads':
+            $downloads = get_post_meta($post_id, 'resource_downloads', true);
+            echo $downloads ? number_format($downloads) : '0';
+            break;
+    }
+}
+add_action('manage_resource_posts_custom_column', 'custom_resource_column_content', 10, 2);
+
+/**
+ * Add Resource admin menu styling
+ */
+function resource_admin_menu_styling() {
+    echo '<style>
+        #menu-posts-resource .wp-menu-image:before {
+            color: #00D4FF !important;
+        }
+        #menu-posts-resource:hover .wp-menu-image:before,
+        #menu-posts-resource.wp-has-current-submenu .wp-menu-image:before {
+            color: #fff !important;
+        }
+        .post-type-resource .page-title-action {
+            background: linear-gradient(135deg, #00D4FF, #8A2BE2) !important;
+            border: none !important;
+            color: white !important;
+        }
+        .post-type-resource .page-title-action:hover {
+            opacity: 0.9 !important;
+        }
+    </style>';
+}
+add_action('admin_head', 'resource_admin_menu_styling');
+
+/**
  * Enqueue scripts and styles
  */
 function personal_website_design_enqueue_assets() {
@@ -70,6 +351,31 @@ function personal_website_design_enqueue_assets() {
     wp_enqueue_script(
         'personal-website-design-main',
         get_template_directory_uri() . '/assets/js/main.js',
+        array(),
+        '1.0.0',
+        true
+    );
+    
+    // Enqueue animated charts CSS and JS
+    wp_enqueue_style(
+        'animated-charts-css',
+        get_template_directory_uri() . '/assets/css/animated-charts.css',
+        array(),
+        '1.0.0'
+    );
+    
+    wp_enqueue_script(
+        'animated-charts-js',
+        get_template_directory_uri() . '/assets/js/animated-charts.js',
+        array(),
+        '1.0.0',
+        true
+    );
+    
+    // Enqueue area chart interactions
+    wp_enqueue_script(
+        'area-chart-interactions',
+        get_template_directory_uri() . '/assets/js/area-chart-interactions.js',
         array(),
         '1.0.0',
         true
@@ -751,3 +1057,304 @@ function my_theme_customizer($wp_customize) {
     }
 }
 add_action('customize_register', 'my_theme_customizer');
+
+/**
+ * Resource Management Functions
+ */
+
+/**
+ * Add Resource Meta Boxes
+ */
+function add_resource_meta_boxes() {
+    add_meta_box(
+        'resource_details',
+        'Resource Details',
+        'resource_details_callback',
+        'resource', // Custom post type for resources
+        'normal',
+        'high'
+    );
+}
+add_action('add_meta_boxes', 'add_resource_meta_boxes');
+
+/**
+ * Resource Details Meta Box Callback
+ */
+function resource_details_callback($post) {
+    // Add nonce for security
+    wp_nonce_field(basename(__FILE__), 'resource_nonce');
+    
+    // Get current values
+    $pages = get_post_meta($post->ID, 'resource_pages', true);
+    $size = get_post_meta($post->ID, 'resource_size', true);
+    $file_url = get_post_meta($post->ID, 'resource_file_url', true);
+    $headlines = get_post_meta($post->ID, 'resource_headlines', true);
+    $target_audience = get_post_meta($post->ID, 'resource_target_audience', true);
+    
+    // Get current category from taxonomy
+    $current_terms = wp_get_object_terms($post->ID, 'resource_category');
+    $current_category = !empty($current_terms) ? $current_terms[0]->slug : '';
+    
+    ?>
+    <div class="resource-meta-box">
+        <style>
+            .resource-meta-box { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+            .resource-meta-box table.form-table th { width: 150px; font-weight: 600; color: #1e40af; }
+            .resource-meta-box .form-table input, .resource-meta-box .form-table select { width: 100%; max-width: 400px; }
+            .resource-meta-box .headline-row { margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+            .resource-meta-box .add-headline-btn { background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; }
+            .resource-meta-box .remove-headline-btn { background: #ef4444; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; }
+        </style>
+        
+        <table class="form-table">
+            <tr>
+                <th><label for="resource_category_select">Category</label></th>
+                <td>
+                    <?php
+                    $terms = get_terms(array(
+                        'taxonomy' => 'resource_category',
+                        'hide_empty' => false,
+                    ));
+                    
+                    if ($terms && !is_wp_error($terms)) {
+                        echo '<select name="resource_category_select" id="resource_category_select">';
+                        echo '<option value="">Select a category...</option>';
+                        foreach ($terms as $term) {
+                            $selected = selected($current_category, $term->slug, false);
+                            echo '<option value="' . esc_attr($term->slug) . '"' . $selected . '>' . esc_html($term->name) . '</option>';
+                        }
+                        echo '</select>';
+                    } else {
+                        echo '<p>No categories found. Please create some resource categories first.</p>';
+                    }
+                    ?>
+                    <p class="description">Choose the type of resource this is.</p>
+                </td>
+            </tr>
+            <tr>
+                <th><label for="resource_pages">Pages</label></th>
+                <td>
+                    <input type="number" name="resource_pages" id="resource_pages" value="<?php echo esc_attr($pages); ?>" min="1" placeholder="45" />
+                    <p class="description">Number of pages in the resource.</p>
+                </td>
+            </tr>
+            <tr>
+                <th><label for="resource_size">File Size</label></th>
+                <td>
+                    <input type="text" name="resource_size" id="resource_size" value="<?php echo esc_attr($size); ?>" placeholder="e.g., 2.1 MB" />
+                    <p class="description">File size of the downloadable resource.</p>
+                </td>
+            </tr>
+            <tr>
+                <th><label for="resource_file_url">Download URL</label></th>
+                <td>
+                    <input type="url" name="resource_file_url" id="resource_file_url" value="<?php echo esc_attr($file_url); ?>" placeholder="https://example.com/file.pdf" />
+                    <p class="description">Direct link to the downloadable file.</p>
+                </td>
+            </tr>
+            <tr>
+                <th><label for="resource_headlines">Key Headlines</label></th>
+                <td>
+                    <div id="headlines-container">
+                        <?php 
+                        if (is_array($headlines) && !empty($headlines)) {
+                            foreach ($headlines as $index => $headline) {
+                                echo '<div class="headline-row">';
+                                echo '<input type="text" name="resource_headlines[]" value="' . esc_attr($headline) . '" placeholder="Enter a compelling headline..." />';
+                                echo '<button type="button" class="remove-headline-btn" onclick="removeHeadline(this)">Remove</button>';
+                                echo '</div>';
+                            }
+                        } else {
+                            echo '<div class="headline-row">';
+                            echo '<input type="text" name="resource_headlines[]" value="" placeholder="Strategic framework for enterprise implementation" />';
+                            echo '<button type="button" class="remove-headline-btn" onclick="removeHeadline(this)">Remove</button>';
+                            echo '</div>';
+                        }
+                        ?>
+                    </div>
+                    <button type="button" class="add-headline-btn" onclick="addHeadline()">+ Add Headline</button>
+                    <p class="description">Add compelling headlines that describe what's inside the resource.</p>
+                </td>
+            </tr>
+            <tr>
+                <th><label for="resource_target_audience">Target Audience</label></th>
+                <td>
+                    <div id="target-audience-container">
+                        <?php 
+                        if (is_array($target_audience) && !empty($target_audience)) {
+                            foreach ($target_audience as $index => $role) {
+                                echo '<div class="headline-row">';
+                                echo '<input type="text" name="resource_target_audience[]" value="' . esc_attr($role) . '" placeholder="e.g., CTOs & Technology Leaders" />';
+                                echo '<button type="button" class="remove-headline-btn" onclick="removeTargetRole(this)">Remove</button>';
+                                echo '</div>';
+                            }
+                        } else {
+                            echo '<div class="headline-row">';
+                            echo '<input type="text" name="resource_target_audience[]" value="" placeholder="e.g., CTOs & Technology Leaders" />';
+                            echo '<button type="button" class="remove-headline-btn" onclick="removeTargetRole(this)">Remove</button>';
+                            echo '</div>';
+                        }
+                        ?>
+                    </div>
+                    <button type="button" class="add-headline-btn" onclick="addTargetRole()">+ Add Role</button>
+                    <p class="description">Specify who should read this resource (e.g., job titles, roles).</p>
+                </td>
+            </tr>
+        </table>
+        
+        <script>
+        function addHeadline() {
+            const container = document.getElementById('headlines-container');
+            const div = document.createElement('div');
+            div.className = 'headline-row';
+            div.innerHTML = '<input type="text" name="resource_headlines[]" value="" placeholder="Enter a compelling headline..." /><button type="button" class="remove-headline-btn" onclick="removeHeadline(this)">Remove</button>';
+            container.appendChild(div);
+        }
+        function removeHeadline(button) {
+            button.parentElement.remove();
+        }
+        function addTargetRole() {
+            const container = document.getElementById('target-audience-container');
+            const div = document.createElement('div');
+            div.className = 'headline-row';
+            div.innerHTML = '<input type="text" name="resource_target_audience[]" value="" placeholder="e.g., CTOs & Technology Leaders" /><button type="button" class="remove-headline-btn" onclick="removeTargetRole(this)">Remove</button>';
+            container.appendChild(div);
+        }
+        function removeTargetRole(button) {
+            button.parentElement.remove();
+        }
+        </script>
+    </div>
+    <?php
+}
+
+/**
+ * Save Resource Meta Data
+ */
+function save_resource_meta($post_id) {
+    // Verify nonce
+    if (!isset($_POST['resource_nonce']) || !wp_verify_nonce($_POST['resource_nonce'], basename(__FILE__))) {
+        return $post_id;
+    }
+    
+    // Check user permissions
+    if (!current_user_can('edit_post', $post_id)) {
+        return $post_id;
+    }
+    
+    // Don't save during autosave
+    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
+        return $post_id;
+    }
+    
+    // Save category to taxonomy
+    if (isset($_POST['resource_category_select']) && !empty($_POST['resource_category_select'])) {
+        $category_slug = sanitize_text_field($_POST['resource_category_select']);
+        $term = get_term_by('slug', $category_slug, 'resource_category');
+        if ($term) {
+            wp_set_object_terms($post_id, array($term->term_id), 'resource_category');
+        }
+    }
+    
+    // Save meta fields
+    $fields = array('resource_pages', 'resource_size', 'resource_file_url');
+    foreach ($fields as $field) {
+        if (isset($_POST[$field])) {
+            update_post_meta($post_id, $field, sanitize_text_field($_POST[$field]));
+        }
+    }
+    
+    // Save headlines array
+    if (isset($_POST['resource_headlines'])) {
+        $headlines = array_filter($_POST['resource_headlines'], function($headline) {
+            return !empty(trim($headline));
+        });
+        update_post_meta($post_id, 'resource_headlines', array_map('sanitize_text_field', $headlines));
+    }
+    
+    // Save target audience array
+    if (isset($_POST['resource_target_audience'])) {
+        $target_audience = array_filter($_POST['resource_target_audience'], function($role) {
+            return !empty(trim($role));
+        });
+        update_post_meta($post_id, 'resource_target_audience', array_map('sanitize_text_field', $target_audience));
+    }
+}
+add_action('save_post', 'save_resource_meta');
+
+/**
+ * Handle Resource Download AJAX
+ */
+function handle_resource_download() {
+    // Verify nonce
+    if (!wp_verify_nonce($_POST['nonce'], 'personal_website_nonce')) {
+        wp_die('Security check failed');
+    }
+    
+    $resource_id = intval($_POST['resource_id']);
+    $name = sanitize_text_field($_POST['name']);
+    $email = sanitize_email($_POST['email']);
+    $role = sanitize_text_field($_POST['role']);
+    $organization = sanitize_text_field($_POST['organization']);
+    
+    // Validate required fields
+    if (empty($name) || empty($email) || empty($role) || empty($organization)) {
+        wp_send_json_error('Please fill in all required fields.');
+    }
+    
+    // Log download (you can extend this to save to database, send to CRM, etc.)
+    error_log("Resource Download: {$name} ({$email}) from {$organization} downloaded resource {$resource_id}");
+    
+    // Get file URL
+    $file_url = get_post_meta($resource_id, 'resource_file_url', true);
+    
+    if (empty($file_url)) {
+        wp_send_json_error('Download file not found.');
+    }
+    
+    // You can add email notifications, CRM integration, etc. here
+    
+    wp_send_json_success(array(
+        'message' => 'Thank you! Your download will start shortly.',
+        'file_url' => $file_url
+    ));
+}
+add_action('wp_ajax_resource_download', 'handle_resource_download');
+add_action('wp_ajax_nopriv_resource_download', 'handle_resource_download');
+
+/**
+ * Add Resources Page to Admin Menu
+ */
+function add_resources_admin_page() {
+    add_submenu_page(
+        'edit.php',
+        'Resource Setup Guide',
+        'Setup Guide',
+        'manage_options',
+        'resource-setup-guide',
+        'display_resource_setup_guide'
+    );
+}
+add_action('admin_menu', 'add_resources_admin_page');
+
+/**
+ * Display Resource Setup Guide
+ */
+function display_resource_setup_guide() {
+    $guide_file = get_template_directory() . '/RESOURCE-SETUP-GUIDE.md';
+    if (file_exists($guide_file)) {
+        $content = file_get_contents($guide_file);
+        $content = nl2br(esc_html($content));
+        echo '<div class="wrap">';
+        echo '<h1>Resource Setup Guide</h1>';
+        echo '<div style="background: white; padding: 20px; margin-top: 20px;">';
+        echo $content;
+        echo '</div>';
+        echo '</div>';
+    } else {
+        echo '<div class="wrap">';
+        echo '<h1>Resource Setup Guide</h1>';
+        echo '<p>Setup guide not found. Please check the RESOURCE-SETUP-GUIDE.md file in your theme directory.</p>';
+        echo '</div>';
+    }
+}

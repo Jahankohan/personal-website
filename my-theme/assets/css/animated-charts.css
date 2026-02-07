@@ -1,0 +1,281 @@
+/**
+ * Animated Charts Styles
+ * Custom styles for animated counter, stacked bar, and gauge charts
+ */
+
+/* Animated Counter Chart */
+.animated-counter-chart {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    will-change: transform, opacity;
+}
+
+.counter-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1rem;
+}
+
+.progress-ring {
+    display: block;
+}
+
+.counter-display {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: baseline;
+    gap: 0.25rem;
+}
+
+.counter-number {
+    font-size: 56px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+}
+
+.counter-suffix {
+    font-size: 40px;
+    font-weight: 700;
+    vertical-align: super;
+}
+
+.counter-labels {
+    text-align: center;
+}
+
+.counter-label {
+    font-size: 16px;
+    font-weight: 500;
+    color: #4B5563;
+    margin-bottom: 0.25rem;
+}
+
+.counter-subtitle {
+    font-size: 13px;
+    font-weight: 400;
+    color: #6B7280;
+    font-style: italic;
+}
+
+/* Stacked Growth Chart */
+.stacked-growth-chart {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem;
+    will-change: transform, opacity;
+}
+
+.growth-counter {
+    display: flex;
+    align-items: baseline;
+    gap: 0.25rem;
+    margin-bottom: 1.5rem;
+}
+
+.stacked-bar-container {
+    width: 80px;
+    background: rgba(0, 0, 0, 0.05);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column-reverse;
+    overflow: hidden;
+    margin-bottom: 1rem;
+    position: relative;
+}
+
+.bar-segment {
+    width: 100%;
+    transition: height 1.5s ease-in-out, filter 0.2s ease;
+    cursor: pointer;
+    position: relative;
+    will-change: height;
+}
+
+.bar-segment:hover {
+    filter: brightness(1.2);
+}
+
+.chart-tooltip {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0, 0, 0, 0.8);
+    color: white;
+    padding: 0.5rem 0.75rem;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 10;
+    animation: tooltip-fade-in 0.2s ease;
+}
+
+@keyframes tooltip-fade-in {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+}
+
+/* Gauge Chart */
+.gauge-chart {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem;
+    will-change: transform, opacity;
+}
+
+.gauge-container {
+    margin-bottom: 0.5rem;
+}
+
+.gauge-needle {
+    transition: transform 2s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    transform-origin: center;
+}
+
+.gauge-zone {
+    opacity: 0;
+}
+
+.gauge-readout {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.gauge-number {
+    font-size: 52px;
+    font-weight: 700;
+    line-height: 1;
+    font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', 'Droid Sans Mono', monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+.gauge-unit {
+    font-size: 24px;
+    font-weight: 600;
+}
+
+/* Pulse animation for gauge pivot */
+@keyframes gauge-pulse {
+    0%, 100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+    50% {
+        transform: scale(1.15);
+        opacity: 0.7;
+    }
+}
+
+/* Responsive adjustments */
+@media (max-width: 640px) {
+    .counter-number {
+        font-size: 48px;
+    }
+    
+    .counter-suffix {
+        font-size: 32px;
+    }
+    
+    .counter-label {
+        font-size: 14px;
+    }
+    
+    .gauge-number {
+        font-size: 44px;
+    }
+    
+    .gauge-unit {
+        font-size: 20px;
+    }
+    
+    .progress-ring {
+        width: 160px !important;
+        height: 160px !important;
+    }
+    
+    .stacked-bar-container {
+        height: 180px !important;
+    }
+    
+    .gauge-container svg {
+        width: 180px !important;
+        height: 120px !important;
+    }
+}
+
+/* Grid layout for charts section */
+.animated-charts-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 4rem 1rem;
+    background: #F9FAFB;
+}
+
+@media (min-width: 640px) {
+    .animated-charts-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 768px) {
+    .animated-charts-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 2rem;
+        padding: 4rem 2rem;
+    }
+}
+
+/* Accessibility - Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .animated-counter-chart,
+    .stacked-growth-chart,
+    .gauge-chart {
+        transition: none !important;
+    }
+    
+    .progress-ring-circle,
+    .gauge-needle,
+    .bar-segment {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+/* ARIA live region for screen readers */
+[role="img"] {
+    position: relative;
+}
+
+[aria-live="polite"] {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}

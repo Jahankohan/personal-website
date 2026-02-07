@@ -3670,3 +3670,28 @@ svg {
     max-width: 100%;
     max-height: 100%;
 }
+
+/* Card Component Utilities for React-style Implementation */
+.bg-card {
+    background-color: #ffffff;
+}
+
+.text-card-foreground {
+    color: #000000;
+}
+
+.text-muted-foreground {
+    color: #6b7280; /* gray-500 */
+}
+
+/* Container Query Support */
+@container (min-width: 0px) {
+    .@container\/card-header {
+        container-type: inline-size;
+    }
+}
+
+/* Pseudo-class Utilities for Card Content */
+[data-slot="card-content"]:last-child {
+    padding-bottom: 1.5rem;
+}
