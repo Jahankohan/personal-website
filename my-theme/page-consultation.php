@@ -367,30 +367,38 @@ document.addEventListener('DOMContentLoaded', function() {
             submitBtn.textContent = 'Submitting...';
             submitBtn.disabled = true;
             
-            // Here you would typically send the data to your server
-            console.log('Consultation booking data:', {
-                name: name,
-                email: email,
-                company: company,
-                sessionType: sessionType,
-                message: message
-            });
+            // Send data to server
+            const formData = new FormData();
+            formData.append('action', 'submit_consultancy_request');
+            formData.append('nonce', '<?php echo wp_create_nonce("personal_website_nonce"); ?>');
+            formData.append('name', name);
+            formData.append('email', email);
+            formData.append('company', company);
+            formData.append('session_type', sessionType);
+            formData.append('message', message);
             
-            // Simulate submission delay
-            setTimeout(() => {
-                // Show success message
-                alert('Thank you for your consultation request! I\'ll review your submission and get back to you within 24 hours to schedule our session.');
-                
-                // Reset form
-                consultancyForm.reset();
-                
+            fetch('<?php echo admin_url("admin-ajax.php"); ?>', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Thank you for your consultancy request! I\'ll review your submission and get back to you within 24 hours to schedule our session.');
+                    consultancyForm.reset();
+                } else {
+                    alert(data.data || 'Failed to submit request. Please try again.');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred. Please try again.');
+            })
+            .finally(() => {
                 // Reset button
                 submitBtn.textContent = originalText;
                 submitBtn.disabled = false;
-                
-                // Optional: scroll to top or redirect
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            }, 1500);
+            });
         });
     }
     

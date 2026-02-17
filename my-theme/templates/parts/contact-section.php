@@ -149,6 +149,10 @@
                               onblur="this.style.borderColor='var(--deep-tech-blue)'"></textarea>
                 </div>
 
+                <?php if (get_theme_mod('recaptcha_site_key')): ?>
+                <div class="g-recaptcha" data-sitekey="<?php echo esc_attr(get_theme_mod('recaptcha_site_key')); ?>" data-callback="recaptchaCallback"></div>
+                <?php endif; ?>
+
                 <button type="submit"
                         class="w-full px-6 py-4 rounded-lg text-white text-lg transition-all"
                         style="background-color: var(--sunset-orange);">
@@ -177,3 +181,87 @@
         </div>
     </div>
 </section>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const contactForm = document.getElementById('contact-form');
+    
+    if (contactForm) {
+        contactForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            formData.append('action', 'submit_contact_form');
+            formData.append('nonce', '<?php echo wp_create_nonce("personal_website_nonce"); ?>');
+            
+            // Add reCAPTCHA response if available
+            if (typeof grecaptcha !== 'undefined') {
+                let recaptchaResponse = '';
+                // Try to get response from stored widget IDs
+                if (window.recaptchaWidgetIds && window.recaptchaWidgetIds.length > 0) {
+                    for (let widgetId of window.recaptchaWidgetIds) {
+                        recaptchaResponse = grecaptcha.getResponse(widgetId);
+                        if (recaptchaResponse) break;
+                    }
+                }
+                // Try to get response from any reCAPTCHA widget
+                if (!recaptchaResponse) {
+                    const recaptchaElements = document.querySelectorAll('.g-recaptcha');
+                    for (let element of recaptchaElements) {
+                        const widgetId = element.getAttribute('data-widget-id');
+                        if (widgetId) {
+                            recaptchaResponse = grecaptcha.getResponse(parseInt(widgetId));
+                            if (recaptchaResponse) break;
+                        }
+                    }
+                }
+                // Fallback to default widget
+                if (!recaptchaResponse) {
+                    recaptchaResponse = grecaptcha.getResponse();
+                }
+                
+                if (recaptchaResponse) {
+                    formData.append('recaptcha_response', recaptchaResponse);
+                }
+            }
+            
+            const submitBtn = contactForm.querySelector('button[type="submit"]');
+            const originalText = submitBtn.textContent;
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Sending...';
+            
+            fetch('<?php echo admin_url("admin-ajax.php"); ?>', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Message sent successfully! I\'ll get back to you soon.');
+                    contactForm.reset();
+                    if (typeof grecaptcha !== 'undefined') {
+                        // Reset all reCAPTCHA widgets
+                        if (window.recaptchaWidgetIds && window.recaptchaWidgetIds.length > 0) {
+                            window.recaptchaWidgetIds.forEach(function(widgetId) {
+                                grecaptcha.reset(widgetId);
+                            });
+                        } else {
+                            grecaptcha.reset();
+                        }
+                    }
+                } else {
+                    alert(data.data || 'Failed to send message. Please try again.');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred. Please try again.');
+            })
+            .finally(() => {
+                submitBtn.disabled = false;
+                submitBtn.textContent = originalText;
+            });
+        });
+    }
+});
+</script>

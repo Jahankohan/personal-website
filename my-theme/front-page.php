@@ -19,6 +19,8 @@ get_header();
         <div class="absolute inset-0 w-full h-full" 
              style="background: linear-gradient(135deg, var(--deep-tech-blue) 0%, var(--neural-purple) 50%, var(--deep-tech-blue) 100%);">
         </div>
+        <!-- Particles background -->
+        <div id="particles-js" class="absolute inset-0 w-full h-full"></div>
         <canvas class="absolute inset-0 w-full h-full" width="804" height="909"></canvas>
         <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <div class="flex justify-center mb-6" style="opacity: 1; transform: none;">
@@ -53,6 +55,74 @@ get_header();
             </div>
         </div>
     </section>
+
+    <script>
+        jQuery(document).ready(function(){
+            var objSettings = {
+                "particles": {
+                    "number": {
+                        "value": 150,
+                        "density": {
+                            "enable": true,
+                            "area": 800
+                        }
+                    },
+                    "color": {
+                        "value": "#FFFFFF"
+                    },
+                    "shape": {
+                        "type": "circle",
+                        "stroke": {
+                            "width": 0,
+                            "color": "#000000"
+                        }
+                    },
+                    "opacity": {
+                        "value": 0.6,
+                        "random": false,
+                        "anim": {
+                            "enable": false
+                        }
+                    },
+                    "size": {
+                        "value": 5,
+                        "random": true
+                    },
+                    "line_linked": {
+                        "enable": true,
+                        "distance": 150,
+                        "color": "#FFFFFF",
+                        "opacity": 0.4,
+                        "width": 1
+                    },
+                    "move": {
+                        "enable": true,
+                        "speed": 4,
+                        "direction": "none",
+                        "random": false,
+                        "straight": false,
+                        "out_mode": "out"
+                    }
+                },
+                "interactivity": {
+                    "detect_on": "window",
+                    "events": {
+                        "onhover": {
+                            "enable": true,
+                            "mode": "none"
+                        },
+                        "onclick": {
+                            "enable": true,
+                            "mode": "none"
+                        },
+                        "resize": true
+                    }
+                },
+                "retina_detect": false
+            };
+            particlesJS("particles-js", objSettings);
+        });
+    </script>
 
     <!-- About Section -->
     <section id="about" class="py-24 bg-white">
@@ -540,6 +610,16 @@ get_header();
                            style="border-color: var(--deep-tech-blue); focus:ring-color: var(--deep-tech-blue);">
                 </div>
 
+                <?php if (get_theme_mod('recaptcha_site_key')): ?>
+                <div class="g-recaptcha" data-sitekey="<?php echo esc_attr(get_theme_mod('recaptcha_site_key')); ?>" data-callback="recaptchaCallback"></div>
+                <script>
+                console.log('reCAPTCHA debug: Site key =', '<?php echo esc_attr(get_theme_mod('recaptcha_site_key')); ?>');
+                console.log('reCAPTCHA debug: grecaptcha object =', typeof grecaptcha);
+                </script>
+                <?php else: ?>
+                <p style="color: red; font-size: 12px;">reCAPTCHA not configured - check theme customizer</p>
+                <?php endif; ?>
+
                 <button type="submit" 
                         class="w-full px-6 py-3 rounded-md font-medium transition-all hover:shadow-lg"
                         style="background-color: var(--sunset-orange); color: white;">
@@ -659,6 +739,40 @@ document.addEventListener('DOMContentLoaded', function() {
         const selectedOptions = Array.from(document.querySelectorAll('input[name="subscription[]"]:checked'))
                                      .map(cb => cb.value);
         
+        // Get reCAPTCHA response - try multiple methods
+        let recaptchaResponse = '';
+        if (typeof grecaptcha !== 'undefined') {
+            // Try to get response from stored widget IDs
+            if (window.recaptchaWidgetIds && window.recaptchaWidgetIds.length > 0) {
+                for (let widgetId of window.recaptchaWidgetIds) {
+                    recaptchaResponse = grecaptcha.getResponse(widgetId);
+                    if (recaptchaResponse) break;
+                }
+            }
+            // Try to get response from any reCAPTCHA widget
+            if (!recaptchaResponse) {
+                const recaptchaElements = document.querySelectorAll('.g-recaptcha');
+                for (let element of recaptchaElements) {
+                    const widgetId = element.getAttribute('data-widget-id');
+                    if (widgetId) {
+                        recaptchaResponse = grecaptcha.getResponse(parseInt(widgetId));
+                        if (recaptchaResponse) break;
+                    }
+                }
+            }
+            // Fallback to default widget
+            if (!recaptchaResponse) {
+                recaptchaResponse = grecaptcha.getResponse();
+            }
+        }
+        
+        console.log('Form submission debug:', {
+            email: email,
+            subscriptions: selectedOptions,
+            recaptchaResponse: recaptchaResponse ? 'Present (length: ' + recaptchaResponse.length + ')' : 'Empty',
+            grecaptchaAvailable: typeof grecaptcha !== 'undefined'
+        });
+        
         if (!email) {
             alert('Please enter your email address.');
             return;
@@ -669,31 +783,67 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
-        // Here you would typically send the data to your server
-        console.log('Subscription data:', {
-            email: email,
-            subscriptions: selectedOptions
-        });
-        
-        // Show success message
-        alert('Thank you for subscribing! You will receive a confirmation email shortly.');
-        
-        // Close modal and reset form
-        closeModal();
-        form.reset();
-        
-        // Reset visual states
-        subscriptionOptions.forEach(option => {
-            const checkbox = option.querySelector('input[type="checkbox"]');
-            if (checkbox.id === 'all') {
-                checkbox.checked = true;
-                option.style.borderColor = 'var(--deep-tech-blue)';
-                option.style.backgroundColor = 'var(--deep-tech-blue)08';
+        // Disable submit button
+        const submitBtn = form.querySelector('button[type="submit"]');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Subscribing...';
+
+        // Send AJAX request
+        const formData = new FormData();
+        formData.append('action', 'subscribe_newsletter');
+        formData.append('nonce', '<?php echo wp_create_nonce("personal_website_nonce"); ?>');
+        formData.append('email', email);
+        selectedOptions.forEach(option => formData.append('subscriptions[]', option));
+        if (recaptchaResponse) {
+            formData.append('recaptcha_response', recaptchaResponse);
+        }
+
+        fetch('<?php echo admin_url("admin-ajax.php"); ?>', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Thank you for subscribing! Check your email for confirmation.');
+                closeModal();
+                form.reset();
+                
+                // Reset all reCAPTCHA widgets
+                if (typeof grecaptcha !== 'undefined') {
+                    if (window.recaptchaWidgetIds && window.recaptchaWidgetIds.length > 0) {
+                        window.recaptchaWidgetIds.forEach(function(widgetId) {
+                            grecaptcha.reset(widgetId);
+                        });
+                    } else {
+                        grecaptcha.reset();
+                    }
+                }
+                
+                // Reset visual states
+                subscriptionOptions.forEach(option => {
+                    const checkbox = option.querySelector('input[type="checkbox"]');
+                    if (checkbox.id === 'all') {
+                        checkbox.checked = true;
+                        option.style.borderColor = 'var(--deep-tech-blue)';
+                        option.style.backgroundColor = 'var(--deep-tech-blue)08';
+                    } else {
+                        checkbox.checked = false;
+                        option.style.borderColor = 'var(--border)';
+                        option.style.backgroundColor = 'transparent';
+                    }
+                });
             } else {
-                checkbox.checked = false;
-                option.style.borderColor = 'var(--border)';
-                option.style.backgroundColor = 'transparent';
+                alert(data.data || 'Subscription failed. Please try again.');
             }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred. Please try again.');
+        })
+        .finally(() => {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Subscribe Now';
         });
     });
 

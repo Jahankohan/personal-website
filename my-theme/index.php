@@ -161,20 +161,6 @@ get_header();
                         </div>
                     </div>
 
-                    <!-- Tags Filter -->
-                    <div class="mb-8">
-                        <h3 class="mb-4" style="color: var(--deep-tech-blue);">Filter by Tags</h3>
-                        <div class="flex flex-wrap gap-2">
-                            <?php
-                            $tags = array('AI', 'Machine Learning', 'Future Tech', 'Open Source', 'Community', 'Collaboration', 'UX Design', 'Human-Centered', 'Ethics', 'Work-Life Balance', 'Remote Work', 'Parenting', 'Blockchain', 'Web3', 'Supply Chain', 'AI Ethics', 'Technology', 'Philosophy', 'DAO', 'Future of Work', 'Git', 'Development', 'Time Management', 'Business', 'Leadership', 'Accessibility', 'Inclusivity', 'Design', 'Innovation', 'Case Study');
-                            
-                            foreach ($tags as $tag) {
-                                echo '<span data-slot="badge" class="inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&amp;&gt;svg]:size-3 gap-1 [&amp;&gt;svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive overflow-hidden text-foreground [a&amp;]:hover:bg-accent [a&amp;]:hover:text-accent-foreground cursor-pointer transition-all" style="background-color: transparent; border-color: var(--electric-cyan); color: var(--electric-cyan);">' . $tag . '</span>';
-                            }
-                            ?>
-                        </div>
-                    </div>
-
                     <!-- Article Count -->
                     <div class="mb-6">
                         <p class="text-gray-600">Showing <?php echo $wp_query->post_count; ?> of <?php echo $wp_query->found_posts; ?> articles</p>

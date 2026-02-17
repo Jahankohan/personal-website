@@ -3,7 +3,17 @@
  * Template Name: Resources Page
  */
 
-get_header(); ?>
+get_header(); 
+
+// Get total number of resources
+$resource_count_query = new WP_Query(array(
+    'post_type' => 'resource',
+    'posts_per_page' => -1,
+    'fields' => 'ids' // Only get IDs for performance
+));
+$total_resources = $resource_count_query->found_posts;
+wp_reset_postdata();
+?>
 
 <div class="min-h-screen bg-gray-50">
     <!-- Hero Section -->
@@ -22,7 +32,7 @@ get_header(); ?>
                 </p>
                 <div class="flex justify-center gap-6 text-white/80">
                     <div class="text-center">
-                        <div class="text-3xl mb-1">8</div>
+                        <div class="text-3xl mb-1"><?php echo $total_resources; ?></div>
                         <div class="text-sm">Resources</div>
                     </div>
                     <div class="text-center">
@@ -318,20 +328,67 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 // Modal functionality
+let currentResourceId = null;
+
 function openDownloadModal(resourceId) {
+    currentResourceId = resourceId;
     document.getElementById('download-modal').classList.remove('hidden');
 }
 
 function closeDownloadModal() {
     document.getElementById('download-modal').classList.add('hidden');
+    currentResourceId = null;
 }
 
 // Handle form submission
 document.getElementById('download-form').addEventListener('submit', function(e) {
     e.preventDefault();
-    // Add your form submission logic here
-    alert('Thank you! Your download will begin shortly.');
-    closeDownloadModal();
+    
+    const name = document.getElementById('first-name').value;
+    const email = document.getElementById('email').value;
+    
+    // Basic validation
+    if (!name || !email) {
+        alert('Please fill in all required fields.');
+        return;
+    }
+    
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+        alert('Please enter a valid email address.');
+        return;
+    }
+    
+    if (!currentResourceId) {
+        alert('Resource ID not found. Please try again.');
+        return;
+    }
+    
+    // Send data to server
+    const formData = new FormData();
+    formData.append('action', 'submit_resource_download');
+    formData.append('nonce', '<?php echo wp_create_nonce("personal_website_nonce"); ?>');
+    formData.append('name', name);
+    formData.append('email', email);
+    formData.append('resource_id', currentResourceId);
+    
+    fetch('<?php echo admin_url("admin-ajax.php"); ?>', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Thank you! Your download link has been sent to your email.');
+            closeDownloadModal();
+        } else {
+            alert(data.data || 'Failed to process download. Please try again.');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred. Please try again.');
+    });
 });
 </script>
 

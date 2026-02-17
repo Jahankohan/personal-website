@@ -311,49 +311,12 @@ $target_audience_array = is_array($resource_target_audience) ? array_filter($res
                     </div>
                     <?php endif; ?>
 
-                    <!-- Key Statistics & Insights -->
-                    <?php 
-                    /**
-                     * CHARTS: Use Graphina (Elementor) or Chart Block (Gutenberg)
-                     * 
-                     * OPTION 1 - Graphina (Recommended, 20+ FREE chart types):
-                     * 1. Install "Elementor" plugin (free)
-                     * 2. Install "Graphina – Charts and Graphs For Elementor" plugin (free)
-                     * 3. Create charts using Elementor editor
-                     * 4. Save as Elementor template or use directly in page
-                     * 5. Use do_shortcode() or Elementor template shortcode below
-                     * 
-                     * Chart types available FREE: Line, Bar, Pie, Donut, Area, Column, Radial, 
-                     * Radar, Bubble, Polar, Heatmap, Timeline, Counter, and MORE!
-                     * 
-                     * OPTION 2 - Chart Block (Gutenberg native):
-                     * 1. Install "Chart Block" plugin
-                     * 2. Add Chart Block in Gutenberg editor
-                     * 3. Chart types: Line, Bar, Pie, Doughnut, Radar, Polar
-                     * 
-                     * Example usage:
-                     * <?php echo do_shortcode('[elementor-template id="123"]'); ?>
-                     * 
-                     * Uncomment the section below and add your Elementor template or chart:
-                     */
-                    ?>
-                    <?php /* 
-                    <div data-slot="card" class="bg-card text-card-foreground flex flex-col gap-6 rounded-xl border">
-                        <div data-slot="card-header" class="@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-1.5 px-6 pt-6">
-                            <h4 data-slot="card-title" class="leading-none" style="color: var(--deep-tech-blue);">
-                                Key Statistics &amp; Insights
-                            </h4>
-                            <p data-slot="card-description" class="text-muted-foreground">
-                                Data-driven insights from our research
-                            </p>
+                    <!-- Elementor Content Area -->
+                    <article id="post-<?php the_ID(); ?>" <?php post_class('bg-white rounded-2xl p-8 shadow-sm border border-gray-100'); ?>>
+                        <div class="content-area">
+                            <?php the_content(); ?>
                         </div>
-
-                        <div data-slot="card-content" class="px-6 [&:last-child]:pb-6 space-y-8">
-                            <!-- Add your Elementor template or Chart Block here -->
-                            <!-- Graphina Example: <?php echo do_shortcode('[elementor-template id="123"]'); ?> -->
-                        </div>
-                    </div>
-                    */ ?>
+                    </article>
 
                     <!-- Who Should Read This -->
                     <?php if (!empty($target_audience_array)) : ?>

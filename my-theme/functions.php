@@ -42,8 +42,12 @@ function personal_website_design_setup() {
     // Add theme support for custom header
     add_theme_support('custom-header');
     
-    // Add theme support for custom background
-    add_theme_support('custom-background');
+    // Add theme support for responsive embeds
+    add_theme_support('responsive-embeds');
+    
+    // Add custom oEmbed providers if needed
+    wp_oembed_add_provider('https://www.linkedin.com/posts/*', 'https://www.linkedin.com/oembed', false);
+    wp_oembed_add_provider('https://www.linkedin.com/pulse/*', 'https://www.linkedin.com/oembed', false);
     
     // Register navigation menus
     register_nav_menus(array(
@@ -53,6 +57,61 @@ function personal_website_design_setup() {
     ));
 }
 add_action('after_setup_theme', 'personal_website_design_setup');
+
+/**
+ * Add structured data for AEO and GEO
+ */
+function add_structured_data() {
+    if (is_front_page()) {
+        // Organization schema for homepage (GEO aspect with location)
+        $schema = array(
+            '@context' => 'https://schema.org',
+            '@type' => 'Organization',
+            'name' => get_bloginfo('name'),
+            'description' => get_bloginfo('description'),
+            'url' => home_url(),
+            'logo' => get_template_directory_uri() . '/assets/images/logo.png', // Update with actual logo path
+            'sameAs' => array(
+                // Add social media URLs
+            ),
+            // For GEO: Add location if applicable
+            'address' => array(
+                '@type' => 'PostalAddress',
+                'addressCountry' => 'US', // Update with your country
+                'addressRegion' => 'CA', // Update with your state/region
+                'addressLocality' => 'San Francisco', // Update with your city
+            ),
+        );
+        echo '<script type="application/ld+json">' . wp_json_encode($schema) . '</script>';
+    } elseif (is_single() && get_post_type() == 'post') {
+        // Article schema for blog posts (AEO aspect)
+        global $post;
+        $schema = array(
+            '@context' => 'https://schema.org',
+            '@type' => 'Article',
+            'headline' => get_the_title($post),
+            'description' => get_the_excerpt($post),
+            'author' => array(
+                '@type' => 'Person',
+                'name' => get_the_author_meta('display_name', $post->post_author),
+            ),
+            'publisher' => array(
+                '@type' => 'Organization',
+                'name' => get_bloginfo('name'),
+                'logo' => array(
+                    '@type' => 'ImageObject',
+                    'url' => get_template_directory_uri() . '/assets/images/logo.png', // Update
+                ),
+            ),
+            'datePublished' => get_the_date('c', $post),
+            'dateModified' => get_the_modified_date('c', $post),
+            'mainEntityOfPage' => get_permalink($post),
+            'image' => get_the_post_thumbnail_url($post, 'full'),
+        );
+        echo '<script type="application/ld+json">' . wp_json_encode($schema) . '</script>';
+    }
+}
+add_action('wp_head', 'add_structured_data');
 
 /**
  * Register Custom Post Type for Resources (Lead Magnets)
@@ -356,6 +415,15 @@ function personal_website_design_enqueue_assets() {
         true
     );
     
+    // Enqueue particles.js
+    wp_enqueue_script(
+        'particles-js',
+        'https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js',
+        array(),
+        '2.0.0',
+        true
+    );
+    
     // Enqueue animated charts CSS and JS
     wp_enqueue_style(
         'animated-charts-css',
@@ -372,15 +440,6 @@ function personal_website_design_enqueue_assets() {
         true
     );
     
-    // Enqueue area chart interactions
-    wp_enqueue_script(
-        'area-chart-interactions',
-        get_template_directory_uri() . '/assets/js/area-chart-interactions.js',
-        array(),
-        '1.0.0',
-        true
-    );
-    
     // Localize script for AJAX
     wp_localize_script('personal-website-design-main', 'personal_website_ajax', array(
         'ajax_url' => admin_url('admin-ajax.php'),
@@ -388,6 +447,15 @@ function personal_website_design_enqueue_assets() {
     ));
 }
 add_action('wp_enqueue_scripts', 'personal_website_design_enqueue_assets');
+
+/**
+ * Customize comment form
+ */
+function personal_website_design_comment_form_defaults($defaults) {
+    $defaults['comment_notes_after'] = '';
+    return $defaults;
+}
+add_filter('comment_form_defaults', 'personal_website_design_comment_form_defaults');
 
 /**
  * Register widget areas
@@ -794,6 +862,42 @@ function personal_website_design_handle_contact_form() {
     if (!wp_verify_nonce($_POST['nonce'], 'personal_website_nonce')) {
         wp_die('Security check failed');
     }
+
+    // Verify reCAPTCHA
+    $recaptcha_secret = get_theme_mod('recaptcha_secret_key', '');
+    if (!empty($recaptcha_secret)) {
+        $recaptcha_response = $_POST['recaptcha_response'] ?? '';
+        
+        if (empty($recaptcha_response)) {
+            wp_send_json_error('Please complete the reCAPTCHA verification');
+            return;
+        }
+        
+        $verify_response = wp_remote_post('https://www.google.com/recaptcha/api/siteverify', array(
+            'body' => array(
+                'secret' => $recaptcha_secret,
+                'response' => $recaptcha_response,
+                'remoteip' => $_SERVER['REMOTE_ADDR']
+            ),
+            'timeout' => 30,
+        ));
+
+        if (is_wp_error($verify_response)) {
+            error_log('reCAPTCHA API Error: ' . $verify_response->get_error_message());
+            wp_send_json_error('reCAPTCHA verification service temporarily unavailable. Please try again.');
+            return;
+        }
+
+        $response_body = wp_remote_retrieve_body($verify_response);
+        $result = json_decode($response_body, true);
+
+        if (!$result['success']) {
+            $error_codes = isset($result['error-codes']) ? implode(', ', $result['error-codes']) : 'Unknown error';
+            error_log('Contact form reCAPTCHA verification failed. Error codes: ' . $error_codes . '. Response: ' . $response_body);
+            wp_send_json_error('reCAPTCHA verification failed. Error: ' . $error_codes);
+            return;
+        }
+    }
     
     $name = sanitize_text_field($_POST['name']);
     $email = sanitize_email($_POST['email']);
@@ -831,14 +935,572 @@ function personal_website_design_handle_contact_form() {
     
     $sent = wp_mail($to, $email_subject, $email_message, $headers);
     
+    // Store message in database
+    $message_content = "Name: $name\n";
+    $message_content .= "Email: $email\n";
+    if ($company) {
+        $message_content .= "Company: $company\n";
+    }
+    $message_content .= "Subject: $subject\n\n";
+    $message_content .= "Message:\n$message";
+    
+    $message_id = wp_insert_post(array(
+        'post_type' => 'contact_message',
+        'post_title' => 'Contact from ' . $name . ' - ' . $subject,
+        'post_content' => $message_content,
+        'post_status' => 'publish',
+        'meta_input' => array(
+            'contact_name' => $name,
+            'contact_email' => $email,
+            'contact_company' => $company,
+            'contact_subject' => $subject,
+            'contact_message' => $message,
+            'contact_ip' => $_SERVER['REMOTE_ADDR'],
+            'contact_date' => current_time('mysql'),
+            'email_sent' => $sent ? 'yes' : 'no'
+        )
+    ));
+    
     if ($sent) {
         wp_send_json_success('Message sent successfully');
     } else {
-        wp_send_json_error('Failed to send message. Please try again.');
+        wp_send_json_error('Message stored but email failed to send. Please try again.');
     }
 }
 add_action('wp_ajax_submit_contact_form', 'personal_website_design_handle_contact_form');
 add_action('wp_ajax_nopriv_submit_contact_form', 'personal_website_design_handle_contact_form');
+
+/**
+ * AJAX handler for consultancy request
+ */
+function personal_website_design_handle_consultancy_request() {
+    // Verify nonce
+    if (!wp_verify_nonce($_POST['nonce'], 'personal_website_nonce')) {
+        wp_send_json_error('Security check failed');
+    }
+
+    $name = sanitize_text_field($_POST['name']);
+    $email = sanitize_email($_POST['email']);
+    $company = sanitize_text_field($_POST['company']);
+    $session_type = sanitize_text_field($_POST['session_type']);
+    $message = sanitize_textarea_field($_POST['message']);
+
+    // Basic validation
+    if (empty($name) || empty($email) || empty($session_type) || empty($message)) {
+        wp_send_json_error('Please fill in all required fields');
+        return;
+    }
+
+    if (!is_email($email)) {
+        wp_send_json_error('Please provide a valid email address');
+        return;
+    }
+
+    // Store request in database
+    $request_content = "Name: $name\n";
+    $request_content .= "Email: $email\n";
+    if ($company) {
+        $request_content .= "Company: $company\n";
+    }
+    $request_content .= "Session Type: $session_type\n\n";
+    $request_content .= "Message:\n$message";
+
+    $request_id = wp_insert_post(array(
+        'post_type' => 'consultancy_request',
+        'post_title' => 'Consultancy Request from ' . $name . ' - ' . $session_type,
+        'post_content' => $request_content,
+        'post_status' => 'publish',
+        'meta_input' => array(
+            'consultant_name' => $name,
+            'consultant_email' => $email,
+            'consultant_company' => $company,
+            'session_type' => $session_type,
+            'consultant_message' => $message,
+            'consultant_ip' => $_SERVER['REMOTE_ADDR'],
+            'request_date' => current_time('mysql')
+        )
+    ));
+
+    if (is_wp_error($request_id)) {
+        wp_send_json_error('Failed to submit request. Please try again.');
+        return;
+    }
+
+    // Send confirmation email to user
+    $confirmation_subject = 'Consultancy Request Received';
+    $confirmation_message = "Hi $name,\n\n";
+    $confirmation_message .= "Thank you for your consultancy request! I've received your submission for a $session_type session.\n\n";
+    $confirmation_message .= "I'll review your request and get back to you within 24 hours to schedule our session.\n\n";
+    $confirmation_message .= "Best regards,\n[Your Name]";
+
+    $headers = array(
+        'From: ' . get_bloginfo('name') . ' <' . get_option('admin_email') . '>',
+        'Content-Type: text/plain; charset=UTF-8'
+    );
+
+    wp_mail($email, $confirmation_subject, $confirmation_message, $headers);
+
+    // Send notification email to admin
+    $admin_subject = 'New Consultancy Request: ' . $session_type;
+    $admin_message = "New consultancy request received:\n\n";
+    $admin_message .= $request_content;
+
+    wp_mail(get_option('admin_email'), $admin_subject, $admin_message, $headers);
+
+    wp_send_json_success('Consultancy request submitted successfully! I\'ll get back to you within 24 hours.');
+}
+add_action('wp_ajax_submit_consultancy_request', 'personal_website_design_handle_consultancy_request');
+add_action('wp_ajax_nopriv_submit_consultancy_request', 'personal_website_design_handle_consultancy_request');
+
+/**
+ * AJAX handler for book pre-registration
+ */
+function personal_website_design_handle_book_preregistration() {
+    // Verify nonce
+    if (!wp_verify_nonce($_POST['nonce'], 'personal_website_nonce')) {
+        wp_send_json_error('Security check failed');
+    }
+
+    $name = sanitize_text_field($_POST['name'] ?? '');
+    $email = sanitize_email($_POST['email']);
+
+    // Basic validation
+    if (empty($email)) {
+        wp_send_json_error('Please provide an email address');
+        return;
+    }
+
+    if (!is_email($email)) {
+        wp_send_json_error('Please provide a valid email address');
+        return;
+    }
+
+    // Check if email already exists
+    $existing_registration = get_posts(array(
+        'post_type' => 'book_preregistration',
+        'meta_query' => array(
+            array(
+                'key' => 'preregistration_email',
+                'value' => $email,
+                'compare' => '='
+            )
+        ),
+        'posts_per_page' => 1
+    ));
+
+    if (!empty($existing_registration)) {
+        wp_send_json_error('This email is already pre-registered');
+        return;
+    }
+
+    // Store pre-registration in database
+    $display_name = $name ?: 'Anonymous';
+    $registration_id = wp_insert_post(array(
+        'post_type' => 'book_preregistration',
+        'post_title' => 'Book Pre-registration: ' . $display_name . ' (' . $email . ')',
+        'post_status' => 'publish',
+        'meta_input' => array(
+            'preregistration_name' => $name,
+            'preregistration_email' => $email,
+            'preregistration_ip' => $_SERVER['REMOTE_ADDR'],
+            'preregistration_date' => current_time('mysql')
+        )
+    ));
+
+    if (is_wp_error($registration_id)) {
+        wp_send_json_error('Failed to pre-register. Please try again.');
+        return;
+    }
+
+    // Send confirmation email
+    $confirmation_subject = 'Book Pre-registration Confirmed!';
+    $confirmation_message = "Hi" . ($name ? " $name" : "") . ",\n\n";
+    $confirmation_message .= "Thank you for pre-registering for my upcoming book! You're now on the list to receive:\n\n";
+    $confirmation_message .= "• Exclusive early access to sample chapters\n";
+    $confirmation_message .= "• Launch date announcements\n";
+    $confirmation_message .= "• Special pre-order pricing\n";
+    $confirmation_message .= "• Behind-the-scenes content\n\n";
+    $confirmation_message .= "I'll keep you updated on the book's progress and release date.\n\n";
+    $confirmation_message .= "Best regards,\n[Your Name]";
+
+    $headers = array(
+        'From: ' . get_bloginfo('name') . ' <' . get_option('admin_email') . '>',
+        'Content-Type: text/plain; charset=UTF-8'
+    );
+
+    wp_mail($email, $confirmation_subject, $confirmation_message, $headers);
+
+    wp_send_json_success('Successfully pre-registered! Check your email for confirmation.');
+}
+add_action('wp_ajax_submit_book_preregistration', 'personal_website_design_handle_book_preregistration');
+add_action('wp_ajax_nopriv_submit_book_preregistration', 'personal_website_design_handle_book_preregistration');
+
+/**
+ * AJAX handler for resource download
+ */
+function personal_website_design_handle_resource_download() {
+    // Verify nonce
+    if (!wp_verify_nonce($_POST['nonce'], 'personal_website_nonce')) {
+        wp_send_json_error('Security check failed');
+    }
+
+    $name = sanitize_text_field($_POST['name']);
+    $email = sanitize_email($_POST['email']);
+    $resource_id = sanitize_text_field($_POST['resource_id']);
+
+    // Basic validation
+    if (empty($name) || empty($email) || empty($resource_id)) {
+        wp_send_json_error('Please fill in all required fields');
+        return;
+    }
+
+    if (!is_email($email)) {
+        wp_send_json_error('Please provide a valid email address');
+        return;
+    }
+
+    // Store download in database
+    $download_id = wp_insert_post(array(
+        'post_type' => 'resource_download',
+        'post_title' => 'Download: ' . $resource_id . ' by ' . $name,
+        'post_status' => 'publish',
+        'meta_input' => array(
+            'download_name' => $name,
+            'download_email' => $email,
+            'resource_id' => $resource_id,
+            'download_ip' => $_SERVER['REMOTE_ADDR'],
+            'download_date' => current_time('mysql')
+        )
+    ));
+
+    if (is_wp_error($download_id)) {
+        wp_send_json_error('Failed to process download. Please try again.');
+        return;
+    }
+
+    // Send download link email
+    $download_subject = 'Your Resource Download Link';
+    $download_message = "Hi $name,\n\n";
+    $download_message .= "Thank you for downloading our resource!\n\n";
+    $download_message .= "Your download link: [Add your actual download link here]\n\n";
+    $download_message .= "If you have any questions, feel free to reply to this email.\n\n";
+    $download_message .= "Best regards,\n[Your Name]";
+
+    $headers = array(
+        'From: ' . get_bloginfo('name') . ' <' . get_option('admin_email') . '>',
+        'Content-Type: text/plain; charset=UTF-8'
+    );
+
+    wp_mail($email, $download_subject, $download_message, $headers);
+
+    wp_send_json_success('Download link sent! Check your email.');
+}
+add_action('wp_ajax_submit_resource_download', 'personal_website_design_handle_resource_download');
+add_action('wp_ajax_nopriv_submit_resource_download', 'personal_website_design_handle_resource_download');
+
+/**
+ * Enqueue reCAPTCHA script
+ */
+function personal_website_design_enqueue_recaptcha() {
+    wp_enqueue_script('recaptcha', 'https://www.google.com/recaptcha/api.js?onload=recaptchaCallback&render=explicit', array(), null, true);
+    
+    // Add callback function
+    wp_add_inline_script('recaptcha', '
+        window.recaptchaWidgetIds = [];
+        
+        function recaptchaCallback() {
+            console.log("reCAPTCHA loaded successfully");
+            // Render reCAPTCHA widgets
+            var recaptchaElements = document.querySelectorAll(".g-recaptcha");
+            recaptchaElements.forEach(function(element, index) {
+                if (!element.hasAttribute("data-widget-id")) {
+                    var widgetId = grecaptcha.render(element, {
+                        sitekey: element.getAttribute("data-sitekey"),
+                        callback: function(response) {
+                            console.log("reCAPTCHA verified, response length:", response.length);
+                        }
+                    });
+                    element.setAttribute("data-widget-id", widgetId);
+                    window.recaptchaWidgetIds.push(widgetId);
+                    console.log("Rendered reCAPTCHA widget ID:", widgetId);
+                }
+            });
+        }
+        
+        // Fallback if reCAPTCHA fails to load
+        window.addEventListener("load", function() {
+            setTimeout(function() {
+                if (typeof grecaptcha === "undefined") {
+                    console.error("reCAPTCHA failed to load");
+                    var recaptchaElements = document.querySelectorAll(".g-recaptcha");
+                    recaptchaElements.forEach(function(element) {
+                        element.innerHTML = "<p style=\"color: red; font-size: 12px;\">reCAPTCHA failed to load. Please refresh the page.</p>";
+                    });
+                } else {
+                    console.log("reCAPTCHA is available, widgets:", window.recaptchaWidgetIds);
+                }
+            }, 3000);
+        });
+    ');
+}
+add_action('wp_enqueue_scripts', 'personal_website_design_enqueue_recaptcha');
+
+/**
+ * AJAX handler for newsletter subscription
+ */
+function personal_website_design_handle_newsletter_subscription() {
+    // Verify nonce
+    if (!wp_verify_nonce($_POST['nonce'], 'personal_website_nonce')) {
+        wp_send_json_error('Security check failed');
+    }
+
+    // Verify reCAPTCHA
+    $recaptcha_secret = get_theme_mod('recaptcha_secret_key', '');
+    if (!empty($recaptcha_secret)) {
+        $recaptcha_response = $_POST['recaptcha_response'] ?? '';
+        
+        if (empty($recaptcha_response)) {
+            wp_send_json_error('Please complete the reCAPTCHA verification');
+            return;
+        }
+        
+        $verify_response = wp_remote_post('https://www.google.com/recaptcha/api/siteverify', array(
+            'body' => array(
+                'secret' => $recaptcha_secret,
+                'response' => $recaptcha_response,
+                'remoteip' => $_SERVER['REMOTE_ADDR']
+            ),
+            'timeout' => 30,
+        ));
+
+        if (is_wp_error($verify_response)) {
+            error_log('reCAPTCHA API Error: ' . $verify_response->get_error_message());
+            wp_send_json_error('reCAPTCHA verification service temporarily unavailable. Please try again.');
+            return;
+        }
+
+        $response_body = wp_remote_retrieve_body($verify_response);
+        $result = json_decode($response_body, true);
+
+        if (!$result['success']) {
+            $error_codes = isset($result['error-codes']) ? implode(', ', $result['error-codes']) : 'Unknown error';
+            error_log('Newsletter reCAPTCHA verification failed. Error codes: ' . $error_codes . '. Response: ' . $response_body);
+            wp_send_json_error('reCAPTCHA verification failed. Error: ' . $error_codes);
+            return;
+        }
+    }
+
+    $email = sanitize_email($_POST['email']);
+    $subscriptions = isset($_POST['subscriptions']) ? array_map('sanitize_text_field', $_POST['subscriptions']) : array();
+
+    // Basic validation
+    if (empty($email)) {
+        wp_send_json_error('Please provide an email address');
+        return;
+    }
+
+    if (!is_email($email)) {
+        wp_send_json_error('Please provide a valid email address');
+        return;
+    }
+
+    // Check if email already exists
+    $existing_subscriber = get_posts(array(
+        'post_type' => 'subscriber',
+        'meta_query' => array(
+            array(
+                'key' => 'subscriber_email',
+                'value' => $email,
+                'compare' => '='
+            )
+        ),
+        'posts_per_page' => 1
+    ));
+
+    if (!empty($existing_subscriber)) {
+        wp_send_json_error('This email is already subscribed');
+        return;
+    }
+
+    // Create subscriber post
+    $subscriber_id = wp_insert_post(array(
+        'post_type' => 'subscriber',
+        'post_title' => $email,
+        'post_status' => 'publish',
+        'meta_input' => array(
+            'subscriber_email' => $email,
+            'subscriber_subscriptions' => $subscriptions,
+            'subscriber_ip' => $_SERVER['REMOTE_ADDR'],
+            'subscriber_date' => current_time('mysql')
+        )
+    ));
+
+    if (is_wp_error($subscriber_id)) {
+        wp_send_json_error('Failed to subscribe. Please try again.');
+        return;
+    }
+
+    // Send confirmation email
+    $confirmation_subject = 'Welcome to My Newsletter!';
+    $confirmation_message = "Thank you for subscribing to my newsletter!\n\n";
+    $confirmation_message .= "You'll receive updates about:\n";
+    foreach ($subscriptions as $sub) {
+        $confirmation_message .= "- " . ucfirst($sub) . "\n";
+    }
+    $confirmation_message .= "\nYou can unsubscribe anytime by replying to this email.\n\n";
+    $confirmation_message .= "Best regards,\nYour Name";
+
+    $headers = array(
+        'From: ' . get_bloginfo('name') . ' <' . get_option('admin_email') . '>',
+        'Content-Type: text/plain; charset=UTF-8'
+    );
+
+    wp_mail($email, $confirmation_subject, $confirmation_message, $headers);
+
+    wp_send_json_success('Successfully subscribed! Check your email for confirmation.');
+}
+add_action('wp_ajax_subscribe_newsletter', 'personal_website_design_handle_newsletter_subscription');
+add_action('wp_ajax_nopriv_subscribe_newsletter', 'personal_website_design_handle_newsletter_subscription');
+
+/**
+ * Register Subscriber custom post type
+ */
+function personal_website_design_register_subscriber_post_type() {
+    register_post_type('subscriber', array(
+        'labels' => array(
+            'name' => 'Subscribers',
+            'singular_name' => 'Subscriber',
+        ),
+        'public' => false,
+        'show_ui' => true,
+        'show_in_menu' => true,
+        'supports' => array('title'),
+        'capability_type' => 'post',
+    ));
+}
+add_action('init', 'personal_website_design_register_subscriber_post_type');
+
+/**
+ * Register Contact Message custom post type
+ */
+function personal_website_design_register_contact_post_type() {
+    register_post_type('contact_message', array(
+        'labels' => array(
+            'name' => 'Contact Messages',
+            'singular_name' => 'Contact Message',
+        ),
+        'public' => false,
+        'show_ui' => true,
+        'show_in_menu' => true,
+        'supports' => array('title', 'editor'),
+        'capability_type' => 'post',
+    ));
+}
+add_action('init', 'personal_website_design_register_contact_post_type');
+
+/**
+ * Register Consultancy Request custom post type
+ */
+function personal_website_design_register_consultancy_post_type() {
+    register_post_type('consultancy_request', array(
+        'labels' => array(
+            'name' => 'Consultancy Requests',
+            'singular_name' => 'Consultancy Request',
+        ),
+        'public' => false,
+        'show_ui' => true,
+        'show_in_menu' => true,
+        'supports' => array('title', 'editor'),
+        'capability_type' => 'post',
+    ));
+}
+add_action('init', 'personal_website_design_register_consultancy_post_type');
+
+/**
+ * Register Book Pre-registration custom post type
+ */
+function personal_website_design_register_book_preregistration_post_type() {
+    register_post_type('book_preregistration', array(
+        'labels' => array(
+            'name' => 'Book Pre-registrations',
+            'singular_name' => 'Book Pre-registration',
+        ),
+        'public' => false,
+        'show_ui' => true,
+        'show_in_menu' => true,
+        'supports' => array('title'),
+        'capability_type' => 'post',
+    ));
+}
+add_action('init', 'personal_website_design_register_book_preregistration_post_type');
+
+/**
+ * Register Resource Download custom post type
+ */
+function personal_website_design_register_download_post_type() {
+    register_post_type('resource_download', array(
+        'labels' => array(
+            'name' => 'Resource Downloads',
+            'singular_name' => 'Resource Download',
+        ),
+        'public' => false,
+        'show_ui' => true,
+        'show_in_menu' => true,
+        'supports' => array('title'),
+        'capability_type' => 'post',
+    ));
+}
+add_action('init', 'personal_website_design_register_download_post_type');
+
+/**
+ * Add reCAPTCHA settings to customizer
+ */
+function personal_website_design_customizer_recaptcha($wp_customize) {
+    $wp_customize->add_section('recaptcha_settings', array(
+        'title' => 'reCAPTCHA Settings',
+        'priority' => 30,
+    ));
+
+    $wp_customize->add_setting('recaptcha_site_key', array(
+        'default' => '',
+        'sanitize_callback' => 'sanitize_text_field',
+    ));
+
+    $wp_customize->add_control('recaptcha_site_key', array(
+        'label' => 'reCAPTCHA Site Key',
+        'section' => 'recaptcha_settings',
+        'type' => 'text',
+    ));
+
+    $wp_customize->add_setting('recaptcha_secret_key', array(
+        'default' => '',
+        'sanitize_callback' => 'sanitize_text_field',
+    ));
+
+    $wp_customize->add_control('recaptcha_secret_key', array(
+        'label' => 'reCAPTCHA Secret Key',
+        'section' => 'recaptcha_settings',
+        'type' => 'password',
+    ));
+}
+add_action('customize_register', 'personal_website_design_customizer_recaptcha');
+
+/**
+ * Debug function to check reCAPTCHA settings
+ */
+function debug_recaptcha_settings() {
+    if (isset($_GET['debug_recaptcha'])) {
+        $site_key = get_theme_mod('recaptcha_site_key', '');
+        $secret_key = get_theme_mod('recaptcha_secret_key', '');
+        
+        echo '<h2>reCAPTCHA Debug Info</h2>';
+        echo '<p>Site Key: ' . (empty($site_key) ? 'NOT SET' : 'SET (length: ' . strlen($site_key) . ')') . '</p>';
+        echo '<p>Secret Key: ' . (empty($secret_key) ? 'NOT SET' : 'SET (length: ' . strlen($secret_key) . ')') . '</p>';
+        echo '<p>Current Domain: ' . $_SERVER['HTTP_HOST'] . '</p>';
+        exit;
+    }
+}
+add_action('init', 'debug_recaptcha_settings');
 
 /**
  * Custom comment display

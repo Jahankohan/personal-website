@@ -86,6 +86,66 @@
                     </div>
                 </form>
 
+                <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    const bookForm = document.getElementById('book-preregister-form');
+                    
+                    if (bookForm) {
+                        bookForm.addEventListener('submit', function(e) {
+                            e.preventDefault();
+                            
+                            const email = bookForm.querySelector('input[name="email"]').value;
+                            const submitBtn = bookForm.querySelector('button[type="submit"]');
+                            const originalText = submitBtn.textContent;
+                            
+                            // Basic validation
+                            if (!email) {
+                                alert('Please enter your email address.');
+                                return;
+                            }
+                            
+                            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                            if (!emailRegex.test(email)) {
+                                alert('Please enter a valid email address.');
+                                return;
+                            }
+                            
+                            // Disable button
+                            submitBtn.disabled = true;
+                            submitBtn.textContent = 'Registering...';
+                            
+                            // Send data to server
+                            const formData = new FormData();
+                            formData.append('action', 'submit_book_preregistration');
+                            formData.append('nonce', '<?php echo wp_create_nonce("personal_website_nonce"); ?>');
+                            formData.append('email', email);
+                            
+                            fetch('<?php echo admin_url("admin-ajax.php"); ?>', {
+                                method: 'POST',
+                                body: formData
+                            })
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data.success) {
+                                    alert('Successfully pre-registered! Check your email for confirmation.');
+                                    bookForm.reset();
+                                } else {
+                                    alert(data.data || 'Registration failed. Please try again.');
+                                }
+                            })
+                            .catch(error => {
+                                console.error('Error:', error);
+                                alert('An error occurred. Please try again.');
+                            })
+                            .finally(() => {
+                                submitBtn.disabled = false;
+                                submitBtn.textContent = originalText;
+                            });
+                        });
+                    }
+                });
+                </script>
+
                 <div class="mt-6 flex flex-col sm:flex-row gap-4">
                     <a href="<?php echo esc_url(home_url('/book/')); ?>"
                        class="inline-flex items-center gap-2 transition-opacity hover:opacity-80"

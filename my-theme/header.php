@@ -54,6 +54,31 @@
             --electric-cyan: #00D9FF;
             --clean-white: #FFFFFF;
         }
+        
+        .logo-invert {
+            filter: invert(1);
+        }
+        
+        /* Fix empty paragraphs in content */
+        .prose p:empty {
+            display: none;
+        }
+        
+        /* Improve blockquote styling */
+        .prose blockquote {
+            border-left: 4px solid var(--neural-purple);
+            padding-left: 1rem;
+            font-style: italic;
+            color: var(--deep-tech-blue);
+            margin: 2rem 0;
+        }
+        
+        /* Improve heading spacing */
+        .prose h2 {
+            color: var(--deep-tech-blue);
+            margin-top: 3rem;
+            margin-bottom: 1.5rem;
+        }
     </style>
     
     <?php wp_head(); ?>
@@ -62,19 +87,12 @@
 <body <?php body_class(); ?>>
 <?php wp_body_open(); ?>
 
-<?php if (!is_page_template('page-links.php')) : ?>
 <nav class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 bg-transparent" id="main-navigation">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between items-center h-20">
             <!-- Logo/Brand -->
-            <div class="cursor-pointer" onclick="window.location.href='<?php echo esc_url(home_url('/')); ?>'">
-                <?php if (has_custom_logo()) : ?>
-                    <?php the_custom_logo(); ?>
-                <?php else : ?>
-                    <span class="tracking-tight nav-logo text-white transition-colors duration-300">
-                        <?php bloginfo('name'); ?>
-                    </span>
-                <?php endif; ?>
+            <div class="cursor-pointer p-0" onclick="window.location.href='<?php echo esc_url(home_url('/')); ?>'">
+                <img src="<?php echo get_template_directory_uri(); ?>/assets/images/Reza's Logo.png" alt="<?php bloginfo('name'); ?>" class="logo-image h-20 w-auto object-contain transition-all duration-300">
             </div>
 
             <!-- Desktop Navigation -->
@@ -134,7 +152,7 @@
     // Navigation scroll effect
     window.addEventListener('scroll', function() {
         const nav = document.getElementById('main-navigation');
-        const navLogo = document.querySelector('.nav-logo');
+        const logoImg = document.querySelector('.logo-image');
         const mobileMenuButton = document.getElementById('mobile-menu-button');
         const navLinks = document.querySelectorAll('#desktop-nav a:not(.inline-flex)');
         
@@ -143,11 +161,11 @@
             nav.classList.remove('bg-transparent');
             nav.classList.add('bg-white/90', 'backdrop-blur-md', 'shadow-lg');
             
-            // Change text colors to dark
-            if (navLogo) {
-                navLogo.classList.remove('text-white');
-                navLogo.classList.add('text-gray-900');
+            // Invert logo color
+            if (logoImg) {
+                logoImg.classList.add('logo-invert');
             }
+            // Change button color to dark
             if (mobileMenuButton) {
                 mobileMenuButton.classList.remove('text-white');
                 mobileMenuButton.classList.add('text-gray-900');
@@ -160,11 +178,11 @@
             nav.classList.add('bg-transparent');
             nav.classList.remove('bg-white/90', 'backdrop-blur-md', 'shadow-lg');
             
-            // Change text colors to white
-            if (navLogo) {
-                navLogo.classList.remove('text-gray-900');
-                navLogo.classList.add('text-white');
+            // Reset logo color
+            if (logoImg) {
+                logoImg.classList.remove('logo-invert');
             }
+            // Change button color to white
             if (mobileMenuButton) {
                 mobileMenuButton.classList.remove('text-gray-900');
                 mobileMenuButton.classList.add('text-white');
@@ -190,7 +208,6 @@
         }
     });
 </script>
-<?php endif; ?>
 
 <div id="page" class="site">
     <div id="content" class="site-content">

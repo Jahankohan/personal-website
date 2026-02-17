@@ -8,6 +8,8 @@
 
 get_header(); ?>
 
+<style>#main-navigation { display: none !important; }</style>
+
 <main id="main" class="site-main" role="main">
 
     <?php while (have_posts()) : the_post(); ?>
